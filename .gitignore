@@ -1,0 +1,14 @@
+# Build-Ausgaben
+bin/
+obj/
+publish/
+setup/
+*.log
+
+# Externe Programme (yt-dlp.exe, ffmpeg.exe) - selbst herunterladen
+externals/
+
+# Lokale Claude-Einstellungen
+.claude/settings.local.json
+.vs/
+*.user
