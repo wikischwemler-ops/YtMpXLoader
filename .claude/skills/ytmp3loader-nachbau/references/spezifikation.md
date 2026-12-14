@@ -210,7 +210,7 @@ Das csproj selbst kopiert `externals` **nicht**; zum Testen mit `dotnet run` die
   Beide als UTF-8 mit BOM und CRLF, sonst zeigt Inno Umlaute falsch.
 - Sprachen Deutsch und Englisch, eigener Willkommenstext (`WelcomeLabel2`) in beiden.
 - Aufgaben: Desktop-Symbol (an), „Mit Windows starten“ (aus, legt Verknüpfung in `{userstartup}`).
-- `[InstallDelete]`: alten Ordner `{app}\externals\ffmpeg-*_build` (rund 300 MB aus v2.2.0-Altinstallationen) und `{app}\setup.exe` löschen.
+- `[InstallDelete]`: alten Ordner `{app}\externals\ffmpeg-*_build` (rund 300 MB aus v2.2.0-Altinstallationen) `{app}\setup.exe` und die alte Startmenü-Verknüpfung `{group}\YtMp3Loader.lnk` löschen.
 - `[Files]`: `..\publish\*` rekursiv ohne `*.pdb`, `..\LICENSE` als `LICENSE.txt`.
 - `[Icons]`: Programm und „YT MPx Loader deinstallieren“ im Startmenü, optional Desktop und Autostart.
 - `[Run]`: „YT MPx Loader starten“ auf der Abschlussseite (`postinstall`, `skipifsilent`).

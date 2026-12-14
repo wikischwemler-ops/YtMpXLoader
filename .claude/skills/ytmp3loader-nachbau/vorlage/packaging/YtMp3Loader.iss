@@ -73,6 +73,8 @@ Name: "autostart"; Description: "{cm:AutostartTask}"; GroupDescription: "{cm:Sta
 ; Alte Installationen enthielten den ganzen ffmpeg-Ordner (rund 300 MB); er wird nicht mehr gebraucht.
 Type: filesandordirs; Name: "{app}\externals\ffmpeg-*_build"
 Type: files; Name: "{app}\setup.exe"
+; Verknüpfung der alten Installer-Version im Startmenü
+Type: files; Name: "{group}\YtMp3Loader.lnk"
 
 [Files]
 Source: "..\publish\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
