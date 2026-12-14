@@ -21,7 +21,8 @@ Wo diese Datei und die Vorlage sich widersprechen, gilt die Vorlage.
 Dateien: `App.xaml`, `App.xaml.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `YtMp3Loader.csproj`,
 `build-installer.ps1`, `README.md`, `LICENSE`, `Assets/YtMp3Loader.ico`, `packaging/YtMp3Loader.iss`,
 `packaging/info.txt`, `packaging/make_graphics.py`, `packaging/wizard-large-100.bmp`, `-200.bmp`,
-`packaging/wizard-small-100.bmp`, `-200.bmp`, `packaging/third-party/` (Lizenzen von ffmpeg und yt-dlp).
+`packaging/wizard-small-100.bmp`, `-200.bmp`, `packaging/third-party/` (Lizenzen von ffmpeg und yt-dlp), `docs/images/download.png`, `playlist.png`, `schmal.png`
+(README-Screenshots mit Demo-Daten).
 
 ## 2. App.xaml / App.xaml.cs
 

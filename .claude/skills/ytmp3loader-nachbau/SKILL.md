@@ -15,7 +15,8 @@ Nichts verbessern, umbenennen oder aufräumen, solange der Nutzer das nicht ausd
 - `vorlage/` – die Originaldateien 1:1 (Repo `wikischwemler-ops/YtMpXLoader`, Stand v2.2.0):
   `App.xaml`, `App.xaml.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `YtMp3Loader.csproj`,
   `build-installer.ps1`, `README.md`, `LICENSE`, `Assets/YtMp3Loader.ico` und der Installer unter
-  `packaging/` (`YtMp3Loader.iss`, `info.txt`, `make_graphics.py`, `wizard-*.bmp`, `third-party/`).
+  `packaging/` (`YtMp3Loader.iss`, `info.txt`, `make_graphics.py`, `wizard-*.bmp`, `third-party/`),
+  `docs/images/` (Screenshots für die README).
 - `references/spezifikation.md` – jedes Detail in Worten: Farben, Maße, Texte, Abläufe,
   yt-dlp-Argumente, Log-Meldungen, Eigenheiten. Lesen, bevor du etwas abweichend schreibst.
 
@@ -75,6 +76,9 @@ Bei einem Kopier-Nachbau müssen die SHA-256-Werte mit dem Original übereinstim
 | App.xaml.cs | 1b6210400831a50ed4fa28e66356d4f990419c2751c2ca2b29884dfc89b25c57 |
 | Assets/YtMp3Loader.ico | c7049019cd94ccceb80aeb87150dfac183f892b35cd4f4218723f9b0f0631128 |
 | build-installer.ps1 | c9b9f218ec3050062569dd217b8c5cf2a8aa15f5f3b44be9df19b8b04646618a |
+| docs/images/download.png | ddf5adb85cc1c87afa0cab1d2dd923ba64666e4effdbcfd5da6ec23e244e761b |
+| docs/images/playlist.png | c56a4a835ac0cf8348b546c00a83a60a3e7f404e9dbcaefb1f8ab85049493822 |
+| docs/images/schmal.png | 2c39534d7c3fa716bc250d96d9ba93a4463ce841dc82663a34fcb75955a727a4 |
 | LICENSE | d0f87d46b9ce430cc8319db0b7d093a53629c35f8738bd1aa4b5d838a80045aa |
 | MainWindow.xaml | 951b8ae429f7930040afa77b573d8faab117cdcb91f6eb6114afa3adce44249d |
 | MainWindow.xaml.cs | 6365467fc6e01fadb5ea53c9306b071cc87c647cdc44408f2dfb6f161afb874b |
@@ -88,7 +92,7 @@ Bei einem Kopier-Nachbau müssen die SHA-256-Werte mit dem Original übereinstim
 | packaging/wizard-small-100.bmp | 7a47c0731baa14cab8d9ec2be5bb9d2c27e51ea1ff017627cb73f5fe346c9c7a |
 | packaging/wizard-small-200.bmp | 049cd4c22a6885411d7effb19106d21a0e9c1d2554cd6e171736acfba4d2c537 |
 | packaging/YtMp3Loader.iss | bd3e7ce27631bb1ce572f14f17788109ad12969f4592de9c232e5746c93c19f9 |
-| README.md | 10990c72abb766031633c9f9600df006e9bad4bd7bd299792e5a199aa05fd6db |
+| README.md | 74ec622ddc998af1953a879878fe0ad7ef057d7363a8c60645c6abe30b258871 |
 | YtMp3Loader.csproj | 9eef6ca6882b301db7a155dd4b11d0500f79699a19aff93afae3ddf658a0779c |
 
 ```powershell
