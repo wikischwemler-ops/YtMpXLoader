@@ -19,7 +19,9 @@ Wo diese Datei und die Vorlage sich widersprechen, gilt die Vorlage.
 | Getestet mit | yt-dlp 2026.08.19, ffmpeg 9.0.1 essentials (gyan.dev) |
 
 Dateien: `App.xaml`, `App.xaml.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `YtMp3Loader.csproj`,
-`YtMp3Loader.iss`, `build-installer.ps1`, `README.md`, `Assets/YtMp3Loader.ico`.
+`build-installer.ps1`, `README.md`, `LICENSE`, `Assets/YtMp3Loader.ico`, `packaging/YtMp3Loader.iss`,
+`packaging/info.txt`, `packaging/make_graphics.py`, `packaging/wizard-large-100.bmp`, `-200.bmp`,
+`packaging/wizard-small-100.bmp`, `-200.bmp`, `packaging/third-party/` (Lizenzen von ffmpeg und yt-dlp).
 
 ## 2. App.xaml / App.xaml.cs
 
@@ -179,19 +181,39 @@ Fehler: `MP3-Namen konnten nicht geprüft werden:`+Exception. MP4 werden hier ni
 
 ## 5. Build und Installer
 
-`build-installer.ps1` (mit `$ErrorActionPreference='Stop'`):
-1. `ISCC.exe` von Inno Setup 6 suchen in `%ProgramFiles(x86)%`, `%LOCALAPPDATA%\Programs`, `%ProgramFiles%`; nicht gefunden → Abbruch.
-2. `dotnet publish YtMp3Loader.csproj -c Release -r win-x64 --self-contained true --no-restore -o publish`
-   (wegen `--no-restore` vorher einmal `dotnet restore -r win-x64` ausführen).
-3. Ordner `setup` anlegen, `ISCC YtMp3Loader.iss` → `setup\setup.exe`.
+### 5.1 `build-installer.ps1` (`$ErrorActionPreference='Stop'`)
+1. `ISCC.exe` von Inno Setup 6 suchen in `%ProgramFiles(x86)%`, `%LOCALAPPDATA%\Programs`, `%ProgramFiles%`; fehlt → Abbruch.
+2. `externals\yt-dlp.exe` und `externals\ffmpeg.exe` im Projektordner müssen da sein (git-ignoriert); sonst Abbruch
+   mit `<datei> fehlt in <ordner> - bitte herunterladen und dort ablegen.`
+3. Version aus `<Version>` im csproj lesen.
+4. `publish\` löschen, `dotnet restore -r win-x64`, `dotnet publish -c Release -r win-x64 --self-contained true --no-restore -o publish`.
+5. Nach `publish\externals\` kopieren: `yt-dlp.exe`, `ffmpeg.exe` und alles aus `packaging\third-party\`.
+6. `ISCC /DAppVersion=<Version> packaging\YtMp3Loader.iss` → `setup\YT-MPx-Loader-Setup-<Version>.exe` (rund 96 MB).
 
-**Wichtig:** Das csproj kopiert `externals` **nicht**. `yt-dlp.exe` und `ffmpeg.exe` müssen von Hand nach
-`publish\externals\` (für den Installer) bzw. `bin\Debug\net8.0-windows\externals\` (zum Testen) gelegt werden.
+Das csproj selbst kopiert `externals` **nicht**; zum Testen mit `dotnet run` die beiden Programme von Hand nach
+`bin\Debug\net8.0-windows\externals\` legen.
 
-`YtMp3Loader.iss`: AppName `YT MPx Loader`, Version `2.2.0`, Publisher `YT MPx Loader`,
-AppId `{B4BBA4C1-3D95-4BD1-9A26-4C50A7E4E0D7}` (im Skript mit doppelter `{{`), Ziel `{localappdata}\Programs\YT MPx Loader`,
-`PrivilegesRequired=lowest` (keine Admin-Rechte), `lzma2` solid, `WizardStyle=modern`, Sprachen Deutsch + Englisch,
-optionale Aufgabe Desktop-Verknüpfung, kopiert `publish\*` rekursiv ohne `setup.exe`, Startmenü-Eintrag, Start nach Installation.
+### 5.2 `packaging/YtMp3Loader.iss` (Inno Setup 6)
+- AppName `YT MPx Loader`, Version aus `/DAppVersion` (Vorgabe `2.2.0`), Publisher `wikischwemler-ops`,
+  URLs auf `https://github.com/wikischwemler-ops/YtMpXLoader`.
+- AppId `{B4BBA4C1-3D95-4BD1-9A26-4C50A7E4E0D7}` (im Skript mit doppelter `{{`) – nie ändern, sonst kein Update alter Installationen.
+- Ziel `{localappdata}\Programs\YT MPx Loader`, Startmenü-Gruppe `YT MPx Loader`; `UsePreviousAppDir/Group/Tasks=yes`.
+- **Alle Seiten auch beim Update:** `DisableWelcomePage`, `DisableDirPage`, `DisableProgramGroupPage`,
+  `DisableReadyPage`, `DisableFinishedPage` = `no`; `AlwaysShowDirOnReadyPage`, `AlwaysShowGroupOnReadyPage` = `yes`.
+- `PrivilegesRequired=lowest`, nur x64, `lzma2/max` solid, `WizardStyle=modern`, `WizardSizePercent=110`,
+  `CloseApplications=yes`, Symbol `..\Assets\YtMp3Loader.ico`, Deinstallation als „YT MPx Loader“ mit Programmsymbol.
+- Grafiken: `WizardImageFile=wizard-large-100.bmp,wizard-large-200.bmp` (164×314 / 328×628),
+  `WizardSmallImageFile=wizard-small-100.bmp,wizard-small-200.bmp` (55×55 / 110×110), `WizardImageStretch=no`.
+  Erzeugt von `make_graphics.py` aus dem echten Programmsymbol: dunkler Verlauf, Symbol mit türkisem Schein,
+  „YT MPx“ (hell) / „Loader“ (Cyan), „MP3 und MP4 / aus dem Netz laden“, drei Klangwellen unten.
+- `LicenseFile=..\LICENSE` (MIT + Abschnitt zu yt-dlp/ffmpeg), `InfoBeforeFile=info.txt`.
+  Beide als UTF-8 mit BOM und CRLF, sonst zeigt Inno Umlaute falsch.
+- Sprachen Deutsch und Englisch, eigener Willkommenstext (`WelcomeLabel2`) in beiden.
+- Aufgaben: Desktop-Symbol (an), „Mit Windows starten“ (aus, legt Verknüpfung in `{userstartup}`).
+- `[InstallDelete]`: alten Ordner `{app}\externals\ffmpeg-*_build` (rund 300 MB aus v2.2.0-Altinstallationen) und `{app}\setup.exe` löschen.
+- `[Files]`: `..\publish\*` rekursiv ohne `*.pdb`, `..\LICENSE` als `LICENSE.txt`.
+- `[Icons]`: Programm und „YT MPx Loader deinstallieren“ im Startmenü, optional Desktop und Autostart.
+- `[Run]`: „YT MPx Loader starten“ auf der Abschlussseite (`postinstall`, `skipifsilent`).
 
 ## 6. Bekannte Eigenheiten (absichtlich so lassen, sonst ist es kein exakter Nachbau)
 
