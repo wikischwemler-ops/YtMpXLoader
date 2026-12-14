@@ -87,7 +87,7 @@ Bei einem Kopier-Nachbau müssen die SHA-256-Werte mit dem Original übereinstim
 | packaging/wizard-large-200.bmp | 36879ce3855a3383f63301e729e729de174071f12d2301fee0ad1293d05ce209 |
 | packaging/wizard-small-100.bmp | 7a47c0731baa14cab8d9ec2be5bb9d2c27e51ea1ff017627cb73f5fe346c9c7a |
 | packaging/wizard-small-200.bmp | 049cd4c22a6885411d7effb19106d21a0e9c1d2554cd6e171736acfba4d2c537 |
-| packaging/YtMp3Loader.iss | a0ed48e0bed282941c19efeb9559e32d05feb9c288589ea0e1e936d91e648deb |
+| packaging/YtMp3Loader.iss | bd3e7ce27631bb1ce572f14f17788109ad12969f4592de9c232e5746c93c19f9 |
 | README.md | 10990c72abb766031633c9f9600df006e9bad4bd7bd299792e5a199aa05fd6db |
 | YtMp3Loader.csproj | 9eef6ca6882b301db7a155dd4b11d0500f79699a19aff93afae3ddf658a0779c |
 
