@@ -1,0 +1,17 @@
+﻿YT MPx Loader
+
+Lädt Videos von YouTube und anderen Seiten, die yt-dlp unterstützt,
+in den Ordner "Downloads" des Benutzers.
+
+- Mehrere URLs auf einmal einfügen (eine pro Zeile), sie werden nacheinander geladen
+- Umschalter MP3 (Audio, 320 kbit/s) oder MP4 (Video, höchstens 540p)
+- Fortschritt je Eintrag und gesamt, Protokoll mit Uhrzeit
+- Dateinamen werden bereinigt (nur Buchstaben, Ziffern und _)
+- Playlist-Datei (.m3u) für iTunes aus allen MP3s erstellen
+
+yt-dlp.exe und ffmpeg.exe werden im Unterordner "externals" mitinstalliert.
+
+Die Installation braucht keine Administratorrechte. Bei einem Update
+bleiben Ihre Downloads unverändert.
+
+Bitte nur Inhalte herunterladen, für die Sie die Rechte haben.

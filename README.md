@@ -1,0 +1,85 @@
+# YT MPx Loader
+
+Windows-Programm (WPF, .NET 8), das mehrere Videos nacheinander mit
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) herunterlädt – als **MP3** (320 kbit/s) oder
+**MP4** (höchstens 540p) – und im Ordner `Downloads` des Benutzers ablegt.
+
+![Download-Ansicht: vier URLs, zwei fertig, eine lädt gerade](docs/images/download.png)
+*Download: eine URL pro Zeile, Fortschritt je Eintrag und gesamt, unten das Protokoll.*
+
+![Playlist-Ansicht mit fünf MP3-Dateien](docs/images/playlist.png)
+*Playlist: alle MP3s im Downloads-Ordner, daraus eine `.m3u`-Playlist für iTunes erstellen.*
+
+<img src="docs/images/schmal.png" alt="Schmales Fenster: Fortschritt unter den URLs" width="320">
+
+*Schmales Fenster (unter 650 px): Seitenleisten verschwinden, der Fortschritt rutscht unter die URLs.*
+
+Alle Bilder mit Demo-Daten.
+
+## Funktionen
+
+- Mehrere URLs auf einmal einfügen (eine pro Zeile), sie werden nacheinander geladen
+- Schalter **MP3 / MP4** neben „Start“
+- Fortschrittsbalken je Eintrag und gesamt, Protokoll mit Uhrzeit
+- Dateinamen werden bereinigt (nur Buchstaben, Ziffern und `_`), temporäre `.webm` gelöscht
+- **Downloads** öffnet den Ordner oder holt ein schon offenes Explorer-Fenster nach vorn
+- **Namen prüfen** bereinigt alle MP3-Namen im Downloads-Ordner
+- Tab **Playlist**: `.m3u`-Datei für iTunes aus allen MP3s erstellen
+
+Bitte nur Inhalte herunterladen, für die du die Rechte hast.
+
+## Installation
+
+Den Installer `YT-MPx-Loader-Setup-<Version>.exe` unter
+[Releases](https://github.com/wikischwemler-ops/YtMpXLoader/releases) laden und starten.
+
+- Keine Administratorrechte nötig, Vorgabe-Ordner `%LOCALAPPDATA%\Programs\YT MPx Loader`
+- Der Assistent zeigt Lizenz, Info, Zielordner, Startmenü-Ordner und die Optionen
+  Desktop-Symbol und „Mit Windows starten“ – auch beim Update
+- `yt-dlp.exe` und `ffmpeg.exe` werden im Unterordner `externals` mitinstalliert
+- Deinstallieren über „Apps“ in den Windows-Einstellungen oder das Startmenü
+
+## Selbst bauen
+
+Voraussetzungen: .NET SDK 8 oder neuer, für den Installer [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+
+`yt-dlp.exe` ([Releases](https://github.com/yt-dlp/yt-dlp/releases)) und `ffmpeg.exe`
+(z. B. „essentials build“ von [gyan.dev](https://www.gyan.dev/ffmpeg/builds/)) in den Ordner
+`externals\` im Projektordner legen. Der Ordner wird nicht eingecheckt.
+
+Starten zum Testen (das Projekt kopiert `externals` nicht selbst):
+
+```powershell
+dotnet build
+New-Item -ItemType Directory -Force bin\Debug\net8.0-windows\externals | Out-Null
+Copy-Item externals\*.exe bin\Debug\net8.0-windows\externals\
+dotnet run
+```
+
+Installer bauen – Ergebnis `setup\YT-MPx-Loader-Setup-<Version>.exe`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build-installer.ps1
+```
+
+Die Version steht nur in `YtMp3Loader.csproj` (und im Fenstertitel in `MainWindow.xaml`).
+Assistenten-Grafiken neu erzeugen: `uv run --with pillow python packaging/make_graphics.py`.
+
+## Nachbau mit Claude
+
+Unter [`.claude/skills/ytmp3loader-nachbau`](.claude/skills/ytmp3loader-nachbau/SKILL.md) liegt ein
+Claude-Skill mit vollständiger Spezifikation und allen Dateien, mit dem sich das Programm exakt
+nachbauen lässt.
+
+## Branch-Namen
+
+Neue Branches nur zweistufig `<präfix>/<name>`, klein geschrieben, z. B. `feat/installer` oder
+`fix/dateinamen`. Präfixe: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci` oder der
+Windows-Benutzername. Geprüft wird beim Push durch den Hook `.githooks/pre-push`; einmal je Klon
+einschalten mit `tools\git_hooks_einrichten.bat` (oder `git config core.hooksPath .githooks`).
+Änderungen kommen über Pull Request nach `main`.
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE). Mitgeliefert werden yt-dlp (Unlicense) und ffmpeg (GPLv3) unter
+ihren eigenen Lizenzen; die Texte liegen in `packaging/third-party/`.

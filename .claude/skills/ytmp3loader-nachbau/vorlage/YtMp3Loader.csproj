@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Version>2.2.0</Version>
+    <AssemblyTitle>YT MPx Loader</AssemblyTitle>
+    <Product>YT MPx Loader</Product>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Assets\YtMp3Loader.ico</ApplicationIcon>
+  </PropertyGroup>
+</Project>

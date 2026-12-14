@@ -1,2 +1,4 @@
 # Git-Hooks laufen unter sh/Python: immer LF
 .githooks/* text eol=lf
+# Fremde Lizenztexte unverändert lassen (Prüfsummen im Skill)
+**/third-party/* -text

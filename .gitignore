@@ -12,3 +12,6 @@ externals/
 .claude/settings.local.json
 .vs/
 *.user
+
+# Testausgaben
+test-output/
