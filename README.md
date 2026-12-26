@@ -40,6 +40,47 @@ Den Installer `YT-MPx-Loader-Setup-<Version>.exe` unter
 - `yt-dlp.exe` und `ffmpeg.exe` werden im Unterordner `externals` mitinstalliert
 - Deinstallieren über „Apps“ in den Windows-Einstellungen oder das Startmenü
 
+## KI-Anbindung (MCP)
+
+Mit dem MCP-Server [`mcp/mcp_server.py`](mcp/mcp_server.py) kann ein KI-Programm Videos laden und
+Playlists erstellen, z. B. „Lade diese drei Links als MP3 und mach daraus eine Playlist“. Er nutzt yt-dlp und ffmpeg der
+installierten App, das Fenster muss dafür nicht offen sein.
+
+1. YT MPx Loader installieren (siehe oben) und [uv](https://docs.astral.sh/uv/): `winget install astral-sh.uv`.
+2. Den Server eintragen (Pfad anpassen).
+
+   Der Server läuft mit jedem KI-Programm, das MCP über stdio unterstützt. Die meisten nehmen diesen Eintrag in ihrer MCP-Konfiguration:
+
+   ```json
+   {"mcpServers": {"ytmpxloader": {"command": "uv", "args": ["run", "--script", "D:\\Pfad\\zu\\YtMpXLoader\\mcp\\mcp_server.py"]}}}
+   ```
+
+   | Programm | Wo eintragen |
+   |---|---|
+   | Claude Desktop | Einstellungen, Entwickler, Konfiguration bearbeiten |
+   | Gemini CLI | `%USERPROFILE%\.gemini\settings.json` |
+   | GitHub Copilot | `%USERPROFILE%\.copilot\mcp-config.json`, im Eintrag zusätzlich `"type": "stdio", "tools": ["*"]` |
+   | ChatGPT, Codex | `codex mcp add ytmpxloader -- uv run --script D:\Pfad\zu\YtMpXLoader\mcp\mcp_server.py` |
+   | Claude Code | `claude mcp add --scope user ytmpxloader -- uv run --script D:\Pfad\zu\YtMpXLoader\mcp\mcp_server.py` |
+
+   Andere Programme: dort einen MCP-Server vom Typ „stdio“ mit demselben Befehl anlegen.
+
+   Claude Code erkennt ihn im Repo-Ordner selbst über `.mcp.json`.
+
+| Werkzeug | Was es tut |
+|---|---|
+| `status` | zeigt, ob yt-dlp und ffmpeg gefunden wurden, und den Zielordner |
+| `herunterladen` | lädt eine oder mehrere Adressen als `mp3` oder `mp4`, im Hintergrund |
+| `download_status` | Fortschritt, fertige Dateien und Fehler |
+| `abbrechen` | bricht den laufenden Auftrag ab |
+| `mp3_liste` | MP3-Dateien im Downloads-Ordner |
+| `namen_pruefen` | zeigt unsaubere MP3-Namen und benennt sie auf Wunsch um |
+| `playlist_erstellen` | `.m3u` aus allen oder ausgewählten MP3s |
+
+Anderer Ort für die Programme oder die Downloads: Umgebungsvariablen `YTMPX_EXTERNALS` und `YTMPX_DOWNLOADS`.
+
+Tests: `uv run --with pytest --with "mcp>=1.10,<2" --with yt-dlp pytest tests` (ffmpeg im PATH).
+
 ## Selbst bauen
 
 Voraussetzungen: .NET SDK 8 oder neuer, für den Installer [Inno Setup 6](https://jrsoftware.org/isinfo.php).

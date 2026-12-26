@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
-    <Version>2.2.0</Version>
+    <Version>2.2.1</Version>
     <AssemblyTitle>YT MPx Loader</AssemblyTitle>
     <Product>YT MPx Loader</Product>
     <Nullable>enable</Nullable>
