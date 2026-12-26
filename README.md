@@ -25,6 +25,7 @@ Alle Bilder mit Demo-Daten.
 - **Downloads** öffnet den Ordner oder holt ein schon offenes Explorer-Fenster nach vorn
 - **Namen prüfen** bereinigt alle MP3-Namen im Downloads-Ordner
 - Tab **Playlist**: `.m3u`-Datei für iTunes aus allen MP3s erstellen
+- Das Fenster öffnet auf jedem Bildschirm (13 bis 27 Zoll) vollständig sichtbar, der Inhalt wächst und schrumpft im Verhältnis mit; nach einem Bildschirmwechsel kommt das Fenster von selbst zurück
 
 Bitte nur Inhalte herunterladen, für die du die Rechte hast.
 
@@ -96,6 +97,8 @@ New-Item -ItemType Directory -Force bin\Debug\net8.0-windows\externals | Out-Nul
 Copy-Item externals\*.exe bin\Debug\net8.0-windows\externals\
 dotnet run
 ```
+
+Tests (Fenstergröße auf üblichen Bildschirmen): `dotnet test tests`
 
 Installer bauen – Ergebnis `setup\YT-MPx-Loader-Setup-<Version>.exe`:
 

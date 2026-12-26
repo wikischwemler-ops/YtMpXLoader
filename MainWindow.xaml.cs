@@ -13,17 +13,21 @@ namespace YtMp3Loader;
 public partial class MainWindow : Window
 {
     private readonly List<PerItemUI> _items = new();
+    private readonly ScreenFit? _fit;
 
     public MainWindow()
     {
         InitializeComponent();
-        UpdateResponsiveLayout(ActualWidth);
+        _fit = new ScreenFit(this, new DesignSize(Width, Height));
+        _fit.ZoomChanged += () => UpdateResponsiveLayout(_fit.ContentWidth);
+        UpdateResponsiveLayout(Width);
         RefreshMp3List();
     }
 
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        UpdateResponsiveLayout(e.NewSize.Width);
+        // Breite in Einheiten des Inhalts: Der Maßstab richtet sich nach dem Bildschirm.
+        UpdateResponsiveLayout(_fit?.ContentWidth ?? e.NewSize.Width);
     }
 
     private void OpenDownloadsButton_Click(object sender, RoutedEventArgs e)
