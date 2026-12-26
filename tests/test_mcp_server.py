@@ -118,6 +118,7 @@ def test_fehlende_programme(monkeypatch, tmp_path):
     monkeypatch.setenv("PATH", str(tmp_path))
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     monkeypatch.delenv("YTMPX_EXTERNALS", raising=False)
+    monkeypatch.setattr(srv, "DEINSTALLATION", r"Software\YtMpXLoader-gibt-es-nicht")
     assert srv.status()["bereit"] is False
     with pytest.raises(RuntimeError, match="yt-dlp und ffmpeg"):
         srv.herunterladen(["https://example.com/v"])
@@ -159,3 +160,23 @@ def test_ueber_mcp(ordner):
             assert (await s.call_tool("herunterladen", {"urls": ["file:///etc/passwd"]})).isError
             assert (await s.call_tool("herunterladen", {"urls": ["https://example.com"], "format": "exe"})).isError
     asyncio.run(lauf())
+
+
+@pytest.mark.skipif(os.name != "nt", reason="nur Windows")
+def test_findet_app_in_eigenem_ordner(monkeypatch, tmp_path):
+    """Der Installer erlaubt jeden Ordner, z. B. C:\\tools; der Ort steht in der Registry."""
+    import winreg
+    schluessel = r"Software\YtMpXLoader-Test"
+    ext = tmp_path / "externals"
+    ext.mkdir()
+    for n in ("yt-dlp.exe", "ffmpeg.exe"):
+        (ext / n).touch()
+    monkeypatch.delenv("YTMPX_EXTERNALS", raising=False)
+    monkeypatch.setattr(srv, "DEINSTALLATION", schluessel)
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, schluessel) as k:
+        winreg.SetValueEx(k, "InstallLocation", 0, winreg.REG_SZ, str(tmp_path) + "\\")
+    try:
+        assert srv._programme() == (ext / "yt-dlp.exe", ext / "ffmpeg.exe")
+    finally:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, schluessel)
+    assert srv._installationsordner() is None

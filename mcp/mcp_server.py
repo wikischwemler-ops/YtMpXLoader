@@ -7,7 +7,7 @@
 Arbeitet wie das Programm (gleiche Formate, bereinigte Namen, Ordner Downloads) und nutzt dessen yt-dlp und ffmpeg.
 
 Umgebung (alles optional):
-  YTMPX_EXTERNALS  Ordner mit yt-dlp.exe und ffmpeg.exe; Standard: Ordner der Installation, sonst PATH
+  YTMPX_EXTERNALS  Ordner mit yt-dlp.exe und ffmpeg.exe; Standard: Ordner der Installation (aus der Registry), sonst PATH
   YTMPX_DOWNLOADS  Zielordner; Standard: Downloads des Benutzers
 Start: uv run --script mcp/mcp_server.py
 """
@@ -34,6 +34,8 @@ FORMATE = {
     "mp3": ["-f", "ba/b", "--extract-audio", "--audio-format", "mp3", "--audio-quality", "320K"],
     "mp4": ["-f", "bv*[height<=540]+ba/b[height<=540]/b", "--merge-output-format", "mp4"],
 }
+# Eintrag des Installers, AppId aus packaging/YtMp3Loader.iss
+DEINSTALLATION = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{B4BBA4C1-3D95-4BD1-9A26-4C50A7E4E0D7}_is1"
 OHNE_FENSTER = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 mcp = FastMCP("ytmpxloader", instructions=(
@@ -45,9 +47,20 @@ def _downloads() -> Path:
     return Path(os.environ.get("YTMPX_DOWNLOADS") or Path.home() / "Downloads")
 
 
+def _installationsordner() -> Path | None:
+    """externals der installierten App; den Ordner kann der Nutzer im Installer frei waehlen."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, DEINSTALLATION) as k:
+            return Path(winreg.QueryValueEx(k, "InstallLocation")[0]) / "externals"
+    except (ImportError, OSError):
+        return None
+
+
 def _programm(name: str) -> Path | None:
     ordner = [os.environ.get("YTMPX_EXTERNALS"),
               Path(__file__).resolve().parents[1] / "externals",
+              _installationsordner(),
               Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "YT MPx Loader" / "externals"]
     for o in ordner:
         for datei in (f"{name}.exe", name):
