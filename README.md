@@ -41,22 +41,30 @@ Den Installer `YT-MPx-Loader-Setup-<Version>.exe` unter
 
 ## KI-Anbindung (MCP)
 
-Mit dem MCP-Server [`mcp/mcp_server.py`](mcp/mcp_server.py) kann Claude oder ein anderes KI-Programm Videos laden und
+Mit dem MCP-Server [`mcp/mcp_server.py`](mcp/mcp_server.py) kann ein KI-Programm Videos laden und
 Playlists erstellen, z. B. „Lade diese drei Links als MP3 und mach daraus eine Playlist“. Er nutzt yt-dlp und ffmpeg der
 installierten App, das Fenster muss dafür nicht offen sein.
 
 1. YT MPx Loader installieren (siehe oben) und [uv](https://docs.astral.sh/uv/): `winget install astral-sh.uv`.
-2. In Claude Code eintragen (Pfad anpassen):
+2. Den Server eintragen (Pfad anpassen).
 
-   ```powershell
-   claude mcp add --scope user ytmpxloader -- uv run --script D:\Pfad\zu\YtMpXLoader\mcp\mcp_server.py
-   ```
-
-   Im Repo-Ordner selbst meldet `.mcp.json` den Server schon an. Für Claude Desktop in `claude_desktop_config.json`:
+   Der Server läuft mit jedem KI-Programm, das MCP über stdio unterstützt. Die meisten nehmen diesen Eintrag in ihrer MCP-Konfiguration:
 
    ```json
    {"mcpServers": {"ytmpxloader": {"command": "uv", "args": ["run", "--script", "D:\\Pfad\\zu\\YtMpXLoader\\mcp\\mcp_server.py"]}}}
    ```
+
+   | Programm | Wo eintragen |
+   |---|---|
+   | Claude Desktop | Einstellungen, Entwickler, Konfiguration bearbeiten |
+   | Gemini CLI | `%USERPROFILE%\.gemini\settings.json` |
+   | GitHub Copilot | `%USERPROFILE%\.copilot\mcp-config.json`, im Eintrag zusätzlich `"type": "stdio", "tools": ["*"]` |
+   | ChatGPT, Codex | `codex mcp add ytmpxloader -- uv run --script D:\Pfad\zu\YtMpXLoader\mcp\mcp_server.py` |
+   | Claude Code | `claude mcp add --scope user ytmpxloader -- uv run --script D:\Pfad\zu\YtMpXLoader\mcp\mcp_server.py` |
+
+   Andere Programme: dort einen MCP-Server vom Typ „stdio“ mit demselben Befehl anlegen.
+
+   Claude Code erkennt ihn im Repo-Ordner selbst über `.mcp.json`.
 
 | Werkzeug | Was es tut |
 |---|---|
