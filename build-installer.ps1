@@ -1,4 +1,5 @@
 ﻿# Baut den Installer von YT MPx Loader: setup\YT-MPx-Loader-Setup-<Version>.exe
+# und dazu den MCP-Server: setup\YtMpXLoader-MCP-<Version>.zip und setup\SHA256SUMS.txt
 # Voraussetzungen: .NET SDK 8+, Inno Setup 6, yt-dlp.exe und ffmpeg.exe im Ordner externals\
 $ErrorActionPreference = 'Stop'
 
@@ -39,5 +40,15 @@ Copy-Item (Join-Path $thirdParty '*') $externalsTarget
 
 & $iscc "/DAppVersion=$version" $installerScript
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup fehlgeschlagen.' }
+
+# MCP-Server: gehört an jedes Release
+$setupFolder = Join-Path $PSScriptRoot 'setup'
+$mcpZip = Join-Path $setupFolder "YtMpXLoader-MCP-$version.zip"
+git -C $PSScriptRoot archive --format=zip --prefix=YtMpXLoader-MCP/ -o $mcpZip HEAD mcp README.md LICENSE
+if ($LASTEXITCODE -ne 0) { throw 'git archive fehlgeschlagen.' }
+$sums = "YT-MPx-Loader-Setup-$version.exe", "YtMpXLoader-MCP-$version.zip" | ForEach-Object {
+    "$((Get-FileHash (Join-Path $setupFolder $_) -Algorithm SHA256).Hash.ToLower())  $_`n"
+}
+[IO.File]::WriteAllText((Join-Path $setupFolder 'SHA256SUMS.txt'), -join $sums)
 
 Write-Host "Installer erstellt: $(Join-Path $PSScriptRoot "setup\YT-MPx-Loader-Setup-$version.exe")"
