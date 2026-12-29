@@ -5,6 +5,12 @@ namespace YtMp3Loader;
 
 public partial class App : Application
 {
+	protected override void OnStartup(StartupEventArgs e)
+	{
+		base.OnStartup(e);
+		AppTheme.Start();
+	}
+
 	private void Application_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
 	{
 		if (MainWindow is YtMp3Loader.MainWindow window)

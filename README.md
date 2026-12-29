@@ -14,6 +14,9 @@ Windows-Programm (WPF, .NET 8), das mehrere Videos nacheinander mit
 
 *Schmales Fenster (unter 650 px): Seitenleisten verschwinden, der Fortschritt rutscht unter die URLs.*
 
+![Dieselbe Ansicht im dunklen Modus](docs/images/dunkel.png)
+*Dunkler Modus, Farbthema Petrol.*
+
 Alle Bilder mit Demo-Daten.
 
 ## Funktionen
@@ -22,6 +25,7 @@ Alle Bilder mit Demo-Daten.
 - Schalter **MP3 / MP4** neben „Start“
 - Fortschrittsbalken je Eintrag und gesamt, Protokoll mit Uhrzeit
 - Dateinamen werden bereinigt (nur Buchstaben, Ziffern und `_`), temporäre `.webm` gelöscht
+- **Darstellung** unten rechts: Hell (Standard), Dunkel oder wie Windows, dazu sechs Farbthemen (Graphit, Messgerät, Stahlblau, Windows 11, Monochrom, Petrol); die Wahl wird gespeichert
 - **Downloads** öffnet den Ordner oder holt ein schon offenes Explorer-Fenster nach vorn
 - **Namen prüfen** bereinigt alle MP3-Namen im Downloads-Ordner
 - Tab **Playlist**: `.m3u`-Datei für iTunes aus allen MP3s erstellen
@@ -77,7 +81,7 @@ installierten App, das Fenster muss dafür nicht offen sein.
 | `namen_pruefen` | zeigt unsaubere MP3-Namen und benennt sie auf Wunsch um |
 | `playlist_erstellen` | `.m3u` aus allen oder ausgewählten MP3s |
 
-Anderer Ort für die Programme oder die Downloads: Umgebungsvariablen `YTMPX_EXTERNALS` und `YTMPX_DOWNLOADS`.
+Anderer Ort für die Programme oder die Downloads: Umgebungsvariablen `YTMPX_EXTERNALS` und `YTMPX_DOWNLOADS` (den Zielordner beachtet auch das Fenster).
 
 Tests: `uv run --with pytest --with "mcp>=1.10,<2" --with yt-dlp pytest tests` (ffmpeg im PATH).
 
@@ -98,7 +102,7 @@ Copy-Item externals\*.exe bin\Debug\net8.0-windows\externals\
 dotnet run
 ```
 
-Tests (Fenstergröße auf üblichen Bildschirmen): `dotnet test tests`
+Tests (Fenstergröße auf üblichen Bildschirmen, Lesbarkeit der Farbthemen): `dotnet test tests`
 
 Installer bauen – Ergebnis `setup\YT-MPx-Loader-Setup-<Version>.exe`:
 
