@@ -12,9 +12,7 @@ Windows program (WPF, .NET 8) that downloads several videos one after another wi
 ![Playlist view with five MP3 files](images/playlist.png)
 *Playlist: all MP3s in the Downloads folder, turned into an `.m3u` playlist for iTunes.*
 
-<img src="images/schmal.png" alt="Narrow window: progress below the URLs" width="320">
-
-*Narrow window (below 650 px): the sidebars disappear, the progress moves below the URLs.*
+In a narrow window (below 650 px) the sidebars disappear and the progress moves below the URLs.
 
 All pictures with demo data.
 
