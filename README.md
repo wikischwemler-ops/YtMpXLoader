@@ -29,4 +29,4 @@ With [`mcp/mcp_server.py`](mcp/mcp_server.py) an AI program can download videos 
 {"mcpServers": {"ytmpxloader": {"command": "uv", "args": ["run", "--script", "D:\\path\\to\\YtMpXLoader\\mcp\\mcp_server.py"]}}}
 ```
 
-Entries for individual AI programs, building and rebuilding: [manual (German)](https://github.com/wikischwemler-ops/YtMpXLoader/blob/main/docs/handbuch.md). License: [MIT](LICENSE).
+Entries for individual AI programs, building and rebuilding: [manual](https://github.com/wikischwemler-ops/YtMpXLoader/blob/main/docs/manual.md). License: [MIT](LICENSE).
