@@ -1,32 +1,32 @@
 # YT MPx Loader
 
-Windows-Programm, das mehrere Videos nacheinander mit [yt-dlp](https://github.com/yt-dlp/yt-dlp) lädt, als MP3 (320 kbit/s) oder MP4 (höchstens 540p). Die Dateien landen mit bereinigten Namen im Ordner `Downloads`; aus den MP3s erstellt es auf Wunsch eine Playlist für iTunes.
+Windows program that downloads several videos one after another with [yt-dlp](https://github.com/yt-dlp/yt-dlp), as MP3 (320 kbit/s) or MP4 (540p at most). The files land in the `Downloads` folder with cleaned-up names; on request it turns the MP3s into a playlist for iTunes.
 
-![YT MPx Loader: Download mit Fortschritt je Eintrag](docs/images/download.png)
+![YT MPx Loader: download with progress per entry](docs/images/download.png)
 
-![YT MPx Loader: Playlist aus allen MP3s](docs/images/playlist.png)
+![YT MPx Loader: playlist made from all MP3s](docs/images/playlist.png)
 
-*Bilder mit Demo-Daten.*
+*Pictures with demo data.*
 
-## Kurz gesagt
+## Key points
 
-- Eine URL pro Zeile einfügen, MP3 oder MP4 wählen, **Start**
-- Fortschritt je Eintrag und gesamt, dazu ein Protokoll
-- Playlist-Datei (`.m3u`) aus allen MP3s
-- yt-dlp und ffmpeg werden mitinstalliert
+- Paste one URL per line, choose MP3 or MP4, press **Start**
+- Progress per entry and in total, plus a log
+- Playlist file (`.m3u`) made from all MP3s
+- yt-dlp and ffmpeg are installed along with it
 
-Bitte nur Inhalte herunterladen, für die du die Rechte hast.
+Please download only content you have the rights to.
 
-## Installation
+## Install
 
-`YT-MPx-Loader-Setup-<Version>.exe` aus den [Releases](https://github.com/wikischwemler-ops/YtMpXLoader/releases) laden und starten, ohne Administratorrechte.
+Download `YT-MPx-Loader-Setup-<version>.exe` from the [releases](https://github.com/wikischwemler-ops/YtMpXLoader/releases) and run it, no administrator rights needed.
 
-## KI-Anbindung (MCP)
+## AI connection (MCP)
 
-Mit [`mcp/mcp_server.py`](mcp/mcp_server.py) kann ein KI-Programm Videos laden und Playlists erstellen. Nötig sind die installierte App und [uv](https://docs.astral.sh/uv/). Eintrag für die MCP-Konfiguration (Pfad anpassen):
+With [`mcp/mcp_server.py`](mcp/mcp_server.py) an AI program can download videos and create playlists. It needs the installed app and [uv](https://docs.astral.sh/uv/). Entry for the MCP configuration (adjust the path):
 
 ```json
-{"mcpServers": {"ytmpxloader": {"command": "uv", "args": ["run", "--script", "D:\\Pfad\\zu\\YtMpXLoader\\mcp\\mcp_server.py"]}}}
+{"mcpServers": {"ytmpxloader": {"command": "uv", "args": ["run", "--script", "D:\\path\\to\\YtMpXLoader\\mcp\\mcp_server.py"]}}}
 ```
 
-Einträge für einzelne KI-Programme, Bauen und Nachbau: [Handbuch](https://github.com/wikischwemler-ops/YtMpXLoader/blob/main/docs/handbuch.md). Lizenz: [MIT](LICENSE).
+Entries for individual AI programs, building and rebuilding: [manual (German)](https://github.com/wikischwemler-ops/YtMpXLoader/blob/main/docs/handbuch.md). License: [MIT](LICENSE).
