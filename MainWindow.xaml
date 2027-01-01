@@ -1,7 +1,7 @@
 <Window x:Class="YtMp3Loader.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="YT MPx Loader v2.2.2" Height="560" Width="900" MinWidth="360" MinHeight="360"
+        Title="YT MPx Loader v2.3.0" Height="560" Width="900" MinWidth="360" MinHeight="360"
         WindowStartupLocation="Manual" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI"
         SizeChanged="Window_SizeChanged">
     <Window.Resources>
