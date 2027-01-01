@@ -81,7 +81,7 @@ public static class AppTheme
         _ => ThemePalettes.Get(id).Name,
     };
 
-    private static bool IsDark => Mode == ThemePalettes.DarkMode || (Mode == ThemePalettes.SystemMode && WindowsIsDark());
+    public static bool IsDark => Mode == ThemePalettes.DarkMode || (Mode == ThemePalettes.SystemMode && WindowsIsDark());
 
     private static void Apply()
     {

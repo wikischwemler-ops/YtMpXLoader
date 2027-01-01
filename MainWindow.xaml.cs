@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         AppTheme.SetTitleBar(this);
+        _design.Keys(this);
         _fit = new ScreenFit(this, new DesignSize(Width, Height));
         _fit.ZoomChanged += () => UpdateResponsiveLayout(_fit.ContentWidth);
         UpdateResponsiveLayout(Width);
@@ -148,26 +149,10 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ThemeButton_Click(object sender, RoutedEventArgs e)
-    {
-        var menu = new ContextMenu { PlacementTarget = ThemeButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
-        void Add(string text, bool on, Action choose)
-        {
-            var item = new MenuItem { Header = text, IsChecked = on };
-            item.Click += (_, _) => choose();
-            menu.Items.Add(item);
-        }
+    private readonly DesignMenu _design = new(() => (AppTheme.Mode, AppTheme.Colors), AppTheme.Choose,
+        () => AppTheme.IsDark, AppTheme.GermanName, (german, _) => german);
 
-        Add("Hell", AppTheme.Mode == ThemePalettes.LightMode, () => AppTheme.Choose(ThemePalettes.LightMode, AppTheme.Colors));
-        Add("Dunkel", AppTheme.Mode == ThemePalettes.DarkMode, () => AppTheme.Choose(ThemePalettes.DarkMode, AppTheme.Colors));
-        Add("Wie Windows", AppTheme.Mode == ThemePalettes.SystemMode, () => AppTheme.Choose(ThemePalettes.SystemMode, AppTheme.Colors));
-        menu.Items.Add(new Separator());
-        foreach (var palette in ThemePalettes.All)
-            Add(AppTheme.GermanName(palette.Id), AppTheme.Colors == palette.Id, () => AppTheme.Choose(AppTheme.Mode, palette.Id));
-        foreach (var item in menu.Items.OfType<FrameworkElement>()) if (item is MenuItem) item.Style = (Style)FindResource(typeof(MenuItem));
-        menu.Style = (Style)FindResource(typeof(ContextMenu));
-        menu.IsOpen = true;
-    }
+    private void DesignButton_Click(object sender, RoutedEventArgs e) => _design.Open(DesignButton);
 
     private void FormatToggle_Changed(object sender, RoutedEventArgs e)
     {
