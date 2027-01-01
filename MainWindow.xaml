@@ -1,7 +1,7 @@
 <Window x:Class="YtMp3Loader.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="YT MPx Loader v2.3.0" Height="560" Width="900" MinWidth="360" MinHeight="360"
+        Title="YT MPx Loader v2.3.1" Height="560" Width="900" MinWidth="360" MinHeight="360"
         WindowStartupLocation="Manual" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI"
         SizeChanged="Window_SizeChanged">
     <Window.Resources>
@@ -111,7 +111,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- Menü „Darstellung“ -->
+        <!-- Kontextmenü -->
         <Style TargetType="ContextMenu">
             <Setter Property="Foreground" Value="{DynamicResource Text}"/>
             <Setter Property="Template">
@@ -253,6 +253,9 @@
                     </Grid>
                 </TabItem>
             </TabControl>
+            <Button x:Name="DesignButton" HorizontalAlignment="Right" VerticalAlignment="Top" Padding="10,1" FontWeight="Normal"
+                    Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource Line}"
+                    Click="DesignButton_Click" ToolTip="Hell oder dunkel und die Farben (F12: nächstes Design)">Design</Button>
         </Grid>
 
         <Grid Grid.Row="2" Grid.Column="2" Margin="12,10,12,0">
@@ -265,9 +268,6 @@
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
             <StackPanel Grid.Row="1" Orientation="Vertical" Margin="0,8,0,0">
                 <DockPanel Margin="0,0,0,4">
-                    <Button x:Name="ThemeButton" DockPanel.Dock="Right" Padding="8,2" FontWeight="Normal"
-                            Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource Line}"
-                            Click="ThemeButton_Click" ToolTip="Hell, Dunkel oder wie Windows und das Farbthema wählen">Darstellung &#9662;</Button>
                     <TextBlock x:Name="OverallStatusText" Text="Idle" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
                 </DockPanel>
                 <ProgressBar x:Name="OverallProgress" Height="18" Minimum="0" Maximum="100" Value="0"/>
