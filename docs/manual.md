@@ -12,6 +12,9 @@ Windows program (WPF, .NET 8) that downloads several videos one after another wi
 ![Playlist view with five MP3 files](images/playlist.png)
 *Playlist: all MP3s in the Downloads folder, turned into an `.m3u` playlist for iTunes.*
 
+![The same view in the dark mode](images/dunkel.png)
+*Dark mode, colour theme Petrol.*
+
 In a narrow window (below 650 px) the sidebars disappear and the progress moves below the URLs.
 
 All pictures with demo data.
@@ -25,6 +28,7 @@ All pictures with demo data.
 - **Downloads** opens the folder or brings an Explorer window that is already open to the front
 - **Namen prüfen** (check names) cleans up all MP3 names in the Downloads folder
 - Tab **Playlist**: create an `.m3u` file for iTunes from all MP3s
+- **Darstellung** (appearance) at the bottom right: light (default), dark or like Windows, plus seventeen colour themes (Graphite, Instrument, Steel blue, Windows 11, Monochrome, Petrol, Arctic, One Dark Pro, Harbor, Islands, Flow, Mint, Blue, Gold, Coral, Plum, Nova; in Flow windows fade in softly); the choice is saved
 - The window opens fully visible on every screen (13 to 27 inches), the content grows and shrinks in proportion; after a change of screen the window comes back by itself
 
 Please download only content you have the rights to.
@@ -77,7 +81,7 @@ installed app, the window does not have to be open.
 | `namen_pruefen` | shows untidy MP3 names and renames them on request |
 | `playlist_erstellen` | `.m3u` from all or selected MP3s |
 
-Another place for the programs or the downloads: environment variables `YTMPX_EXTERNALS` and `YTMPX_DOWNLOADS`.
+Another place for the programs or the downloads: environment variables `YTMPX_EXTERNALS` and `YTMPX_DOWNLOADS` (the window uses the target folder too).
 
 Tests: `uv run --with pytest --with "mcp>=1.10,<2" --with yt-dlp pytest tests` (ffmpeg in the PATH).
 
@@ -98,7 +102,7 @@ Copy-Item externals\*.exe bin\Debug\net8.0-windows\externals\
 dotnet run
 ```
 
-Tests (window size on common screens): `dotnet test tests`
+Tests (window size on common screens, readability of the colour themes): `dotnet test tests`
 
 Build the installer – result `setup\YT-MPx-Loader-Setup-<version>.exe`:
 

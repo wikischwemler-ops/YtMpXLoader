@@ -15,9 +15,15 @@ public partial class MainWindow : Window
     private readonly List<PerItemUI> _items = new();
     private readonly ScreenFit? _fit;
 
+    /// <summary>Zielordner; anderer Ort über YTMPX_DOWNLOADS, wie beim MCP-Server.</summary>
+    private static string DownloadsFolder => Environment.GetEnvironmentVariable("YTMPX_DOWNLOADS") is { Length: > 0 } other
+        ? other
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+
     public MainWindow()
     {
         InitializeComponent();
+        AppTheme.SetTitleBar(this);
         _fit = new ScreenFit(this, new DesignSize(Width, Height));
         _fit.ZoomChanged += () => UpdateResponsiveLayout(_fit.ContentWidth);
         UpdateResponsiveLayout(Width);
@@ -32,9 +38,7 @@ public partial class MainWindow : Window
 
     private void OpenDownloadsButton_Click(object sender, RoutedEventArgs e)
     {
-        var downloadsFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            "Downloads");
+        var downloadsFolder = DownloadsFolder;
 
         try
         {
@@ -103,9 +107,7 @@ public partial class MainWindow : Window
 
     private void CheckNamesButton_Click(object sender, RoutedEventArgs e)
     {
-        var downloadsFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            "Downloads");
+        var downloadsFolder = DownloadsFolder;
 
         try
         {
@@ -144,6 +146,27 @@ public partial class MainWindow : Window
             Grid.SetRow(ItemsScrollViewer, 0);
             Grid.SetColumn(ItemsScrollViewer, 1);
         }
+    }
+
+    private void ThemeButton_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = ThemeButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
+        void Add(string text, bool on, Action choose)
+        {
+            var item = new MenuItem { Header = text, IsChecked = on };
+            item.Click += (_, _) => choose();
+            menu.Items.Add(item);
+        }
+
+        Add("Hell", AppTheme.Mode == ThemePalettes.LightMode, () => AppTheme.Choose(ThemePalettes.LightMode, AppTheme.Colors));
+        Add("Dunkel", AppTheme.Mode == ThemePalettes.DarkMode, () => AppTheme.Choose(ThemePalettes.DarkMode, AppTheme.Colors));
+        Add("Wie Windows", AppTheme.Mode == ThemePalettes.SystemMode, () => AppTheme.Choose(ThemePalettes.SystemMode, AppTheme.Colors));
+        menu.Items.Add(new Separator());
+        foreach (var palette in ThemePalettes.All)
+            Add(AppTheme.GermanName(palette.Id), AppTheme.Colors == palette.Id, () => AppTheme.Choose(AppTheme.Mode, palette.Id));
+        foreach (var item in menu.Items.OfType<FrameworkElement>()) if (item is MenuItem) item.Style = (Style)FindResource(typeof(MenuItem));
+        menu.Style = (Style)FindResource(typeof(ContextMenu));
+        menu.IsOpen = true;
     }
 
     private void FormatToggle_Changed(object sender, RoutedEventArgs e)
@@ -189,9 +212,7 @@ public partial class MainWindow : Window
         var externalsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "externals");
         var ytdlp = Path.Combine(externalsFolder, "yt-dlp.exe");
         var ffmpeg = Path.Combine(externalsFolder, "ffmpeg.exe");
-        var downloadsFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            "Downloads");
+        var downloadsFolder = DownloadsFolder;
         Directory.CreateDirectory(downloadsFolder);
         Log($"Download-Ordner: {downloadsFolder}");
 
@@ -446,9 +467,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var downloadsFolder = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                "Downloads");
+            var downloadsFolder = DownloadsFolder;
 
             Mp3ListBox.Items.Clear();
             var mp3Files = Directory.EnumerateFiles(downloadsFolder, "*.mp3")
@@ -477,9 +496,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var downloadsFolder = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                "Downloads");
+            var downloadsFolder = DownloadsFolder;
             var playlistName = PlaylistNameTextBox.Text.Trim();
             if (string.IsNullOrWhiteSpace(playlistName)) playlistName = "Downloads";
 

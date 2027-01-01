@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Compile Include="..\WindowFit.cs" />
+    <Compile Include="..\ThemePalette.cs" />
   </ItemGroup>
 
 </Project>
