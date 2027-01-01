@@ -28,7 +28,7 @@ All pictures with demo data.
 - **Downloads** opens the folder or brings an Explorer window that is already open to the front
 - **Namen prüfen** (check names) cleans up all MP3 names in the Downloads folder
 - Tab **Playlist**: create an `.m3u` file for iTunes from all MP3s
-- **Darstellung** (appearance) at the bottom right: light (default), dark or like Windows, plus six colour themes (Graphite, Instrument, Steel blue, Windows 11, Monochrome, Petrol); the choice is saved
+- **Darstellung** (appearance) at the bottom right: light (default), dark or like Windows, plus seventeen colour themes (Graphite, Instrument, Steel blue, Windows 11, Monochrome, Petrol, Arctic, One Dark Pro, Harbor, Islands, Flow, Mint, Blue, Gold, Coral, Plum, Nova; in Flow windows fade in softly); the choice is saved
 - The window opens fully visible on every screen (13 to 27 inches), the content grows and shrinks in proportion; after a change of screen the window comes back by itself
 
 Please download only content you have the rights to.

@@ -13,7 +13,7 @@ Windows program that downloads several videos one after another with [yt-dlp](ht
 - Paste one URL per line, choose MP3 or MP4, press **Start**
 - Progress per entry and in total, plus a log
 - Playlist file (`.m3u`) made from all MP3s
-- Six colour themes, each light and dark
+- Seventeen colour themes, each light and dark
 - yt-dlp and ffmpeg are installed along with it
 
 Please download only content you have the rights to.

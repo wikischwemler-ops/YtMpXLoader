@@ -9,6 +9,7 @@ public partial class App : Application
 	{
 		base.OnStartup(e);
 		AppTheme.Start();
+		Motion.Attach(() => AppTheme.Colors);
 	}
 
 	private void Application_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

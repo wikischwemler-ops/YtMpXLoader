@@ -71,7 +71,14 @@ public static class AppTheme
         "stahlblau" => "Stahlblau",
         "windows11" => "Windows 11",
         "monochrom" => "Monochrom",
-        _ => "Petrol",
+        "petrol" => "Petrol",
+        "arctic" => "Arktis",
+        "harbor" => "Hafen",
+        "mint" => "Minze",
+        "blue" => "Blau",
+        "coral" => "Koralle",
+        "plum" => "Pflaume",
+        _ => ThemePalettes.Get(id).Name,
     };
 
     private static bool IsDark => Mode == ThemePalettes.DarkMode || (Mode == ThemePalettes.SystemMode && WindowsIsDark());
