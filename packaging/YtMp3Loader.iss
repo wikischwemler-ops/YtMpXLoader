@@ -3,7 +3,7 @@
 ; Bauen: build-installer.ps1 (übergibt die Version aus YtMp3Loader.csproj)
 
 #ifndef AppVersion
-  #define AppVersion "2.3.3"
+  #define AppVersion "2.4.0"
 #endif
 #define AppName "YT MPx Loader"
 #define AppExe "YtMp3Loader.exe"
@@ -31,7 +31,7 @@ DisableReadyPage=no
 DisableFinishedPage=no
 AlwaysShowDirOnReadyPage=yes
 AlwaysShowGroupOnReadyPage=yes
-ShowLanguageDialog=auto
+ShowLanguageDialog=no
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -52,18 +52,14 @@ LicenseFile=..\LICENSE
 InfoBeforeFile=info.txt
 
 [Languages]
-Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-de.WelcomeLabel2=Dieser Assistent installiert [name/ver] auf Ihrem Computer.%n%nYT MPx Loader lädt mehrere Videos nacheinander als MP3 (320 kbit/s) oder MP4 (bis 540p) in Ihren Downloads-Ordner. yt-dlp und ffmpeg sind dabei.%n%nEs werden keine Administratorrechte benötigt.
-en.WelcomeLabel2=This will install [name/ver] on your computer.%n%nYT MPx Loader downloads several videos one after another as MP3 (320 kbit/s) or MP4 (up to 540p) into your Downloads folder. yt-dlp and ffmpeg are included.%n%nNo administrator rights are required.
+WelcomeLabel2=This will install [name/ver] on your computer.%n%nYT MPx Loader downloads several videos one after another as MP3 (320 kbit/s) or MP4 (540p at most, for PC and iPhone). yt-dlp and ffmpeg are included.%n%nNo administrator rights are required.
 
 [CustomMessages]
-de.AutostartTask=Mit Windows starten
-en.AutostartTask=Start with Windows
-de.StartOptions=Start:
-en.StartOptions=Startup:
+AutostartTask=Start with Windows
+StartOptions=Startup:
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -80,6 +76,9 @@ Type: files; Name: "{group}\YtMp3Loader.lnk"
 Source: "..\publish\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
+; Bilder der animierten Seite, entstehen mit packaging/make_graphics.py
+Source: "howto\frame-*.bmp"; Flags: dontcopy
+
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
@@ -88,3 +87,92 @@ Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: autostart
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+const
+  FrameCount = 40;
+  FramesPerStep = 10;
+  FrameMs = 110;
+  HoldTicks = 18;   { the last frame of each step stays for about 2 seconds }
+
+var
+  HowPage: TWizardPage;
+  HowImage: TBitmapImage;
+  Frame, Hold: Integer;
+  TimerId: LongWord;
+
+function SetTimer(hWnd, nIDEvent, uElapse, lpTimerFunc: LongWord): LongWord;
+  external 'SetTimer@user32.dll stdcall';
+function KillTimer(hWnd, nIDEvent: LongWord): BOOL;
+  external 'KillTimer@user32.dll stdcall';
+
+function FrameFile(N: Integer): String;
+begin
+  Result := Format('frame-%.3d.bmp', [N]);
+end;
+
+procedure ShowFrame;
+begin
+  HowImage.Bitmap.LoadFromFile(ExpandConstant('{tmp}\') + FrameFile(Frame));
+end;
+
+procedure OnTick(Wnd, Msg, IdEvent, Time: LongWord);
+begin
+  if ((Frame + 1) mod FramesPerStep = 0) and (Hold < HoldTicks) then
+  begin
+    Hold := Hold + 1;
+    Exit;
+  end;
+  Hold := 0;
+  Frame := (Frame + 1) mod FrameCount;
+  ShowFrame;
+end;
+
+procedure StopAnimation;
+begin
+  if TimerId <> 0 then
+  begin
+    KillTimer(0, TimerId);
+    TimerId := 0;
+  end;
+end;
+
+procedure InitializeWizard;
+var
+  I, W, H: Integer;
+begin
+  for I := 0 to FrameCount - 1 do
+    ExtractTemporaryFile(FrameFile(I));
+  HowPage := CreateCustomPage(wpInfoBefore, 'How it works', 'YT MPx Loader in four steps');
+  HowImage := TBitmapImage.Create(HowPage);
+  HowImage.Parent := HowPage.Surface;
+  W := HowPage.SurfaceWidth;
+  H := W * 500 div 960;
+  if H > HowPage.SurfaceHeight then
+  begin
+    H := HowPage.SurfaceHeight;
+    W := H * 960 div 500;
+  end;
+  HowImage.SetBounds((HowPage.SurfaceWidth - W) div 2, 0, W, H);
+  HowImage.Stretch := True;
+  ShowFrame;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = HowPage.ID then
+  begin
+    Frame := 0;
+    Hold := 0;
+    ShowFrame;
+    if TimerId = 0 then
+      TimerId := SetTimer(0, 0, FrameMs, CreateCallback(@OnTick));
+  end
+  else
+    StopAnimation;
+end;
+
+procedure DeinitializeSetup;
+begin
+  StopAnimation;
+end;

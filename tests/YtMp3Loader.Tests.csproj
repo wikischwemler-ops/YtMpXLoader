@@ -17,6 +17,7 @@
     <Compile Include="..\WindowFit.cs" />
     <Compile Include="..\ThemePalette.cs" />
     <Compile Include="..\Mp4Format.cs" />
+    <Compile Include="..\ReleaseCheck.cs" />
   </ItemGroup>
 
 </Project>

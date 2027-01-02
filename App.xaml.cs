@@ -16,7 +16,7 @@ public partial class App : Application
 	{
 		if (MainWindow is YtMp3Loader.MainWindow window)
 		{
-			window.Log($"UNBEHANDELTER ERROR:{System.Environment.NewLine}{e.Exception}");
+			window.Log($"Unexpected error:{System.Environment.NewLine}{e.Exception}");
 			e.Handled = true;
 		}
 	}

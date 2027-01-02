@@ -38,6 +38,11 @@ New-Item -ItemType Directory -Force -Path $externalsTarget | Out-Null
 Copy-Item (Join-Path $externalsSource 'yt-dlp.exe'), (Join-Path $externalsSource 'ffmpeg.exe') $externalsTarget
 Copy-Item (Join-Path $thirdParty '*') $externalsTarget
 
+if (-not (Test-Path (Join-Path $PSScriptRoot 'packaging\howto\frame-039.bmp'))) {
+    python (Join-Path $PSScriptRoot 'packaging\make_graphics.py')
+    if ($LASTEXITCODE -ne 0) { throw 'Grafiken nicht erzeugt (Python mit Pillow nötig).' }
+}
+
 & $iscc "/DAppVersion=$version" $installerScript
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup fehlgeschlagen.' }
 

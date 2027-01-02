@@ -31,13 +31,16 @@ public static class WindowFit
     }
 
     /// <summary>Startrechteck: mittig, mit Rand auf allen Seiten.</summary>
-    public static PixelRect Start(PixelRect work, double dpiScale, DesignSize design)
+    public static PixelRect Start(PixelRect work, double dpiScale, DesignSize design, double zoom)
     {
-        var zoom = Zoom(work, dpiScale, design);
         var w = (int)Math.Min(design.Width * zoom * dpiScale, work.Width * Share);
         var h = (int)Math.Min(design.Height * zoom * dpiScale, work.Height * Share);
         return new PixelRect(work.X + (work.Width - w) / 2, work.Y + (work.Height - h) / 2, w, h);
     }
+
+    /// <summary>Kleinste Fenstergröße: wächst mit dem Maßstab, aber nie über den Bildschirm hinaus.</summary>
+    public static DesignSize Smallest(PixelRect work, double dpiScale, DesignSize smallest, double zoom) =>
+        new(Math.Min(smallest.Width * zoom, work.Width / dpiScale * Share), Math.Min(smallest.Height * zoom, work.Height / dpiScale * Share));
 
     /// <summary>Verkleinert und verschiebt ein Fenster nur so weit, dass es ganz in der Fläche liegt.</summary>
     public static PixelRect Inside(PixelRect window, PixelRect work)

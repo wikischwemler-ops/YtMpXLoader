@@ -8,7 +8,7 @@ Windows program (WPF, .NET 8) that downloads several videos one after another wi
 music in the subfolder `Music` and videos in `Videos`.
 
 ![Download view: four URLs, two finished, one downloading](images/download.png)
-*Download: one URL per line, progress per entry and in total, the log at the bottom.*
+*Downloads: links on the left, progress on the right, the total in the status bar.*
 
 ![Playlist view with five MP3 files](images/playlist.png)
 *Playlist: all MP3s in the download folder, turned into an `.m3u` playlist for iTunes.*
@@ -16,24 +16,33 @@ music in the subfolder `Music` and videos in `Videos`.
 ![The same view in the dark mode](images/dunkel.png)
 *Dark mode, colour theme Petrol.*
 
-In a narrow window (below 650 px) the sidebars disappear and the progress moves below the URLs.
+In a narrow window (below 650 px) the progress moves below the links.
 
 All pictures with demo data.
 
 ## Functions
 
-- Paste several URLs at once (one per line), they are downloaded one after another
-- Switch **MP3 / MP4** next to "Start"
+- Paste several links at once (one per line), they are downloaded one after another
+- Switch **MP3 / MP4** in the toolbar
 - MP4 plays on the PC and on iPhones: always H.264 with AAC, 540p at most. What a source offers only in another form is converted after the download
-- Progress bar per entry and in total, log with time
+- Progress per entry and in total; if a download fails, the reason stands below the entry
 - File names are cleaned up (only letters, digits and `_`), temporary `.webm` files deleted
-- **Ändern…** (change) at the bottom picks another folder for the downloads; the choice is saved and the MCP server uses it too
+- **Save to: Change…** picks another folder for the downloads; the choice is saved and the MCP server uses it too. **Open** shows the folder in Explorer
 - MP3 files go to the subfolder `Music`, MP4 files to `Videos`; files that are already in the folder stay where they are
-- **Downloads** opens the folder or brings an Explorer window that is already open to the front
-- **Namen prüfen** (check names) cleans up all MP3 names in the download folder and its subfolder `Music`
-- Tab **Playlist**: create an `.m3u` file for iTunes from all MP3s in the download folder and its subfolder `Music`
-- **Design** at the top right (`F12`: next one): light (default), dark or like Windows, plus seventeen colour themes (Graphite, Instrument, Steel blue, Windows 11, Monochrome, Petrol, Arctic, One Dark Pro, Harbor, Islands, Flow, Mint, Blue, Gold, Coral, Plum, Nova; in Flow windows fade in softly); the choice is saved
-- The window opens fully visible on every screen (13 to 27 inches), the content grows and shrinks in proportion; after a change of screen the window comes back by itself
+- Tab **Playlist**: create an `.m3u` file for iTunes from all MP3s in the download folder and its subfolder `Music`; **Clean up names** tidies the names of these MP3s
+- New versions are offered at startup, downloaded from GitHub and checked against their checksum
+
+## Menu
+
+| Menu | Entries |
+|---|---|
+| File | Download (`Ctrl+Enter`), Clear links, Open folder (`Ctrl+O`), Change folder, Exit |
+| Tools | Create playlist, Clean up MP3 names, Refresh MP3 list (`F5`) |
+| View | Downloads, Playlist, Log (`Ctrl+1` to `Ctrl+3`), Zoom 75 to 150 % (`Ctrl` with `+`, `-`, `0`) or fitted to the display |
+| Design | Light (default), dark or like Windows, plus seventeen colour themes (`F12`: next one) |
+| Help | Manual (`F1`), Check for updates, Check at startup, About |
+
+Zoom is 100 % at first. Zoom, design and folder are saved. The tab **Log** shows every step with its time. The window opens fully visible on every screen.
 
 Please download only content you have the rights to.
 
@@ -43,7 +52,7 @@ Download the installer `YT-MPx-Loader-Setup-<version>.exe` from the
 [releases](https://github.com/wikischwemler-ops/YtMpXLoader/releases) and run it.
 
 - No administrator rights needed, default folder `%LOCALAPPDATA%\Programs\YT MPx Loader`
-- The wizard shows license, info, target folder, Start menu folder and the options
+- The wizard shows license, info, an animated "How it works" page, target folder, Start menu folder and the options
   desktop symbol and "start with Windows" – also during an update
 - `yt-dlp.exe` and `ffmpeg.exe` are installed along with it in the subfolder `externals`
 - Uninstall through "Apps" in the Windows settings or the Start menu
@@ -114,8 +123,8 @@ Build the installer – result `setup\YT-MPx-Loader-Setup-<version>.exe`:
 powershell -ExecutionPolicy Bypass -File build-installer.ps1
 ```
 
-The version is only in `YtMp3Loader.csproj` (and in the window title in `MainWindow.xaml`).
-Create the wizard graphics again: `uv run --with pillow python packaging/make_graphics.py`.
+The version is in `YtMp3Loader.csproj` (and as a fallback in `packaging/YtMp3Loader.iss`).
+Create the wizard graphics and the pictures of the animated page again: `uv run --with pillow python packaging/make_graphics.py`.
 
 ## Rebuilding with Claude
 
