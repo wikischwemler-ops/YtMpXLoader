@@ -1,7 +1,7 @@
 <Window x:Class="YtMp3Loader.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="YT MPx Loader v2.3.2" Height="560" Width="900" MinWidth="360" MinHeight="360"
+        Title="YT MPx Loader v2.3.3" Height="560" Width="900" MinWidth="360" MinHeight="360"
         WindowStartupLocation="Manual" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI"
         SizeChanged="Window_SizeChanged">
     <Window.Resources>
@@ -268,6 +268,13 @@
             <StackPanel Grid.Row="1" Orientation="Vertical" Margin="0,8,0,0">
                 <DockPanel Margin="0,0,0,4">
                     <TextBlock x:Name="OverallStatusText" Text="Idle" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+                    <!-- Während eines Downloads gesperrt, damit alle Dateien im selben Ordner landen. -->
+                    <Button x:Name="ChangeFolderButton" DockPanel.Dock="Right" Content="Ändern…" Padding="10,1" FontWeight="Normal"
+                            IsEnabled="{Binding IsEnabled, ElementName=StartButton}"
+                            Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource Line}"
+                            Click="ChangeFolderButton_Click" ToolTip="Anderen Ordner für die Downloads wählen"/>
+                    <TextBlock x:Name="FolderText" Margin="16,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Text}"/>
                 </DockPanel>
                 <ProgressBar x:Name="OverallProgress" Height="18" Minimum="0" Maximum="100" Value="0"/>
             </StackPanel>

@@ -4,13 +4,14 @@ Full manual. Short version: [README.md](../README.md)
 
 Windows program (WPF, .NET 8) that downloads several videos one after another with
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) – as **MP3** (320 kbit/s) or
-**MP4** (540p at most) – and puts them into the user's `Downloads` folder.
+**MP4** (540p at most) – and puts them into the user's `Downloads` folder or another folder of your choice,
+music in the subfolder `Music` and videos in `Videos`.
 
 ![Download view: four URLs, two finished, one downloading](images/download.png)
 *Download: one URL per line, progress per entry and in total, the log at the bottom.*
 
 ![Playlist view with five MP3 files](images/playlist.png)
-*Playlist: all MP3s in the Downloads folder, turned into an `.m3u` playlist for iTunes.*
+*Playlist: all MP3s in the download folder, turned into an `.m3u` playlist for iTunes.*
 
 ![The same view in the dark mode](images/dunkel.png)
 *Dark mode, colour theme Petrol.*
@@ -23,12 +24,14 @@ All pictures with demo data.
 
 - Paste several URLs at once (one per line), they are downloaded one after another
 - Switch **MP3 / MP4** next to "Start"
-- MP4 stays at 540p at most: a source that offers nothing smaller, such as a direct link to a file, is scaled down after the download
+- MP4 plays on the PC and on iPhones: always H.264 with AAC, 540p at most. What a source offers only in another form is converted after the download
 - Progress bar per entry and in total, log with time
 - File names are cleaned up (only letters, digits and `_`), temporary `.webm` files deleted
+- **Ändern…** (change) at the bottom picks another folder for the downloads; the choice is saved and the MCP server uses it too
+- MP3 files go to the subfolder `Music`, MP4 files to `Videos`; files that are already in the folder stay where they are
 - **Downloads** opens the folder or brings an Explorer window that is already open to the front
-- **Namen prüfen** (check names) cleans up all MP3 names in the Downloads folder
-- Tab **Playlist**: create an `.m3u` file for iTunes from all MP3s
+- **Namen prüfen** (check names) cleans up all MP3 names in the download folder and its subfolder `Music`
+- Tab **Playlist**: create an `.m3u` file for iTunes from all MP3s in the download folder and its subfolder `Music`
 - **Design** at the top right (`F12`: next one): light (default), dark or like Windows, plus seventeen colour themes (Graphite, Instrument, Steel blue, Windows 11, Monochrome, Petrol, Arctic, One Dark Pro, Harbor, Islands, Flow, Mint, Blue, Gold, Coral, Plum, Nova; in Flow windows fade in softly); the choice is saved
 - The window opens fully visible on every screen (13 to 27 inches), the content grows and shrinks in proportion; after a change of screen the window comes back by itself
 
@@ -78,7 +81,7 @@ installed app, the window does not have to be open.
 | `herunterladen` | downloads one or more addresses as `mp3` or `mp4`, in the background |
 | `download_status` | progress, finished files and errors |
 | `abbrechen` | cancels the running job |
-| `mp3_liste` | MP3 files in the Downloads folder |
+| `mp3_liste` | MP3 files in the download folder and its subfolder `Music` |
 | `namen_pruefen` | shows untidy MP3 names and renames them on request |
 | `playlist_erstellen` | `.m3u` from all or selected MP3s |
 

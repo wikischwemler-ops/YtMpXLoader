@@ -16,10 +16,20 @@ public partial class MainWindow : Window
     private const string FileMark = "DATEI=";
     private readonly ScreenFit? _fit;
 
-    /// <summary>Zielordner; anderer Ort über YTMPX_DOWNLOADS, wie beim MCP-Server.</summary>
+    /// <summary>Zielordner wie beim MCP-Server: YTMPX_DOWNLOADS, sonst der gewählte Ordner, sonst Downloads.</summary>
     private static string DownloadsFolder => Environment.GetEnvironmentVariable("YTMPX_DOWNLOADS") is { Length: > 0 } other
         ? Path.GetFullPath(other)
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        : AppTheme.Folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+
+    /// <summary>Unterordner im Zielordner, gleich benannt wie im MCP-Server.</summary>
+    private const string MusicFolder = "Music", VideoFolder = "Videos";
+
+    /// <summary>Alle MP3s im Unterordner „Music“ und, von früher, direkt im Zielordner.</summary>
+    private static List<string> Mp3Files() => new[] { Path.Combine(DownloadsFolder, MusicFolder), DownloadsFolder }
+        .Where(Directory.Exists)
+        .SelectMany(folder => Directory.EnumerateFiles(folder, "*.mp3"))
+        .OrderBy(Path.GetFileName)
+        .ToList();
 
     public MainWindow()
     {
@@ -29,6 +39,27 @@ public partial class MainWindow : Window
         _fit = new ScreenFit(this, new DesignSize(Width, Height));
         _fit.ZoomChanged += () => UpdateResponsiveLayout(_fit.ContentWidth);
         UpdateResponsiveLayout(Width);
+        ShowFolder();
+        RefreshMp3List();
+    }
+
+    private void ShowFolder()
+    {
+        FolderText.Text = $"Speichern in: {DownloadsFolder}";
+        FolderText.ToolTip = $"{DownloadsFolder}\nMP3 im Unterordner {MusicFolder}, MP4 im Unterordner {VideoFolder}";
+    }
+
+    private void ChangeFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Ordner für die Downloads wählen" };
+        if (Directory.Exists(DownloadsFolder)) dialog.InitialDirectory = DownloadsFolder;
+        if (dialog.ShowDialog(this) != true) return;
+
+        AppTheme.ChooseFolder(dialog.FolderName);
+        ShowFolder();
+        Log(DownloadsFolder == dialog.FolderName
+            ? $"Neuer Zielordner: {DownloadsFolder}"
+            : $"Gespeichert, aber YTMPX_DOWNLOADS gibt den Zielordner vor: {DownloadsFolder}");
         RefreshMp3List();
     }
 
@@ -115,6 +146,8 @@ public partial class MainWindow : Window
         {
             Directory.CreateDirectory(downloadsFolder);
             SanitizeMp3Files(downloadsFolder);
+            var musicFolder = Path.Combine(downloadsFolder, MusicFolder);
+            if (Directory.Exists(musicFolder)) SanitizeMp3Files(musicFolder);
             Log($"MP3-Namen geprüft: {downloadsFolder}");
         }
         catch (Exception ex)
@@ -194,12 +227,12 @@ public partial class MainWindow : Window
 
         OverallStatusText.Text = "Running";
         var downloadMp4 = FormatToggle.IsChecked == true;
-        Log(downloadMp4 ? "Format: MP4, maximal 540p" : "Format: MP3, 320 kbit/s");
+        Log(downloadMp4 ? "Format: MP4 (H.264/AAC), maximal 540p" : "Format: MP3, 320 kbit/s");
 
         var externalsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "externals");
         var ytdlp = Path.Combine(externalsFolder, "yt-dlp.exe");
         var ffmpeg = Path.Combine(externalsFolder, "ffmpeg.exe");
-        var downloadsFolder = DownloadsFolder;
+        var downloadsFolder = Path.Combine(DownloadsFolder, downloadMp4 ? VideoFolder : MusicFolder);
         Directory.CreateDirectory(downloadsFolder);
         Log($"Download-Ordner: {downloadsFolder}");
 
@@ -232,7 +265,7 @@ public partial class MainWindow : Window
                 // Eine Datei, die schon vorher da war, gehört dem Nutzer und bleibt, wie sie ist.
                 if (downloadMp4 && file is not null && File.Exists(file) && !existingMp4Files.Contains(file))
                 {
-                    await VideoLimit.ApplyAsync(ffmpeg, file, () => item.StatusText.Text = $"Shrinking to {VideoLimit.MaxHeight}p", Log);
+                    await Mp4Format.ApplyAsync(ffmpeg, file, () => item.StatusText.Text = "Converting for iPhone", Log);
                 }
                 DeleteTemporaryWebmFiles(downloadsFolder, existingWebmFiles);
                 SanitizeMp3Files(downloadsFolder, existingMp3Files);
@@ -397,7 +430,7 @@ public partial class MainWindow : Window
         string? file = null;
         var forbidden = false;
         var formatArguments = downloadMp4
-            ? "-f \"bv*[height<=540]+ba/b[height<=540]/b\" --merge-output-format mp4"
+            ? "-f \"bv*[height<=540][vcodec^=avc1]+ba[acodec^=mp4a]/b[height<=540][vcodec^=avc1][acodec^=mp4a]/bv*[height<=540]+ba/b[height<=540]/b\" --merge-output-format mp4"
             : "-f \"ba/b\" --extract-audio --audio-format mp3 --audio-quality 320K";
 
         var psi = new ProcessStartInfo
@@ -487,12 +520,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            var downloadsFolder = DownloadsFolder;
-
             Mp3ListBox.Items.Clear();
-            var mp3Files = Directory.EnumerateFiles(downloadsFolder, "*.mp3")
-                .OrderBy(f => Path.GetFileName(f))
-                .ToList();
+            var mp3Files = Mp3Files();
 
             foreach (var mp3File in mp3Files)
             {
@@ -524,18 +553,15 @@ public partial class MainWindow : Window
             if (string.IsNullOrWhiteSpace(cleanName)) cleanName = "Downloads";
 
             var playlistPath = Path.Combine(downloadsFolder, $"{cleanName}.m3u");
-            var mp3Files = Directory.EnumerateFiles(downloadsFolder, "*.mp3")
-                .OrderBy(f => Path.GetFileName(f))
-                .ToList();
+            var mp3Files = Mp3Files();
 
             using (var writer = new StreamWriter(playlistPath, false, System.Text.Encoding.UTF8))
             {
                 writer.WriteLine("#EXTM3U");
                 foreach (var mp3File in mp3Files)
                 {
-                    var fileName = Path.GetFileName(mp3File);
-                    writer.WriteLine($"#EXTINF:-1,{Path.GetFileNameWithoutExtension(fileName)}");
-                    writer.WriteLine(fileName);
+                    writer.WriteLine($"#EXTINF:-1,{Path.GetFileNameWithoutExtension(mp3File)}");
+                    writer.WriteLine(Path.GetRelativePath(downloadsFolder, mp3File));
                 }
             }
 

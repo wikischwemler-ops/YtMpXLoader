@@ -42,6 +42,8 @@ def web(tmp_path_factory):
                     "-t", "2", "-pix_fmt", "yuv420p", str(quelle / "Mein Test-Video.mp4")], check=True)
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=1280x720:rate=10", "-f", "lavfi", "-i", "sine=440",
                     "-t", "2", "-pix_fmt", "yuv420p", str(quelle / "gross.mp4")], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10", "-f", "lavfi", "-i", "sine=440",
+                    "-t", "2", "-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-c:a", "libopus", str(quelle / "vp9.webm")], check=True)
 
     class Antwort(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
@@ -68,6 +70,19 @@ def web(tmp_path_factory):
     s.shutdown()
 
 
+def test_zielordner_aus_dem_programm(tmp_path, monkeypatch, ordner):
+    """YTMPX_DOWNLOADS geht vor, dann der im Programm gewaehlte Ordner, dann Downloads."""
+    datei = tmp_path / "settings.json"
+    monkeypatch.setenv("YTMPX_SETTINGS", str(datei))
+    datei.write_text(json.dumps({"Mode": "light", "Folder": str(tmp_path / "Müsik")}), "utf-8")
+    assert srv._downloads() == ordner
+    monkeypatch.delenv("YTMPX_DOWNLOADS")
+    assert srv._downloads() == tmp_path / "Müsik"
+    for inhalt in ('{"Mode": "light", "Folder": null}', '{"Folder": "relativ"}', "kaputt", "[]"):
+        datei.write_text(inhalt, "utf-8")
+        assert srv._downloads() == Path.home() / "Downloads"
+
+
 def codecs(datei: str) -> str:
     return subprocess.run(["ffmpeg", "-hide_banner", "-i", datei], capture_output=True, text=True).stderr
 
@@ -82,13 +97,15 @@ def test_mp3_und_fehler(web, ordner):
     assert kaputt["zustand"] == "fehler" and "404" in kaputt["fehler"]
     assert gut["zustand"] == "fertig" and gut["prozent"] == 100
     datei = Path(gut["datei"])
-    assert datei == ordner / "Mein_Test_Video.mp3"
+    assert datei == ordner / "Music" / "Mein_Test_Video.mp3"
     assert "Audio: mp3" in codecs(str(datei)) and "320 kb/s" in codecs(str(datei))
-    assert [p.name for p in ordner.iterdir()] == ["Mein_Test_Video.mp3"]
+    assert [p.name for p in datei.parent.iterdir()] == ["Mein_Test_Video.mp3"] and [p.name for p in ordner.iterdir()] == ["Music"]
 
 
 @braucht_programme
 def test_mp4_ueberschreibt_nichts(web, ordner):
+    ordner = ordner / "Videos"
+    ordner.mkdir()
     (ordner / "Mein_Test_Video.mp4").write_bytes(b"alt")
     srv.herunterladen([f"{web}/Mein%20Test-Video.mp4"], "mp4")
     e = srv.download_status(warten_s=50)["eintraege"][0]
@@ -150,6 +167,18 @@ def test_namen_und_playlist(ordner):
         srv.playlist_erstellen("y", ["fehlt.mp3"])
 
 
+def test_playlist_mit_unterordner(ordner):
+    """Neue MP3s liegen in Music, aeltere direkt im Zielordner: Beide zaehlen, die Playlist nennt den Weg."""
+    (ordner / "Music").mkdir()
+    for n in ("alt.mp3", "doppelt.mp3", "Music/doppelt.mp3", "Music/neu.mp3"):
+        (ordner / n).write_bytes(b"x")
+    neu, doppelt = os.path.join("Music", "neu.mp3"), os.path.join("Music", "doppelt.mp3")
+    srv.playlist_erstellen("alle")
+    assert (ordner / "alle.m3u").read_text("utf-8-sig").splitlines()[2::2] == ["alt.mp3", doppelt, "doppelt.mp3", neu]
+    srv.playlist_erstellen("wahl", ["neu.mp3", "doppelt.mp3"])
+    assert (ordner / "wahl.m3u").read_text("utf-8-sig").splitlines()[2::2] == [neu, doppelt]
+
+
 def test_ueber_mcp(ordner):
     async def lauf():
         start = StdioServerParameters(command=sys.executable, args=[str(SERVER)], env=dict(os.environ))
@@ -192,12 +221,24 @@ def test_mp4_hoechstens_540p(web, ordner):
     assert gross["zustand"] == klein["zustand"] == "fertig", (gross, klein)
     assert " 960x540" in codecs(gross["datei"]) and "Audio: aac" in codecs(gross["datei"])
     assert " 320x240" in codecs(klein["datei"])
-    assert sorted(p.name for p in ordner.iterdir()) == ["Mein_Test_Video.mp4", "gross.mp4"]
+    assert sorted(p.name for p in (ordner / "Videos").iterdir()) == ["Mein_Test_Video.mp4", "gross.mp4"]
+
+
+@braucht_programme
+def test_mp4_laeuft_auf_iphones(web, ordner):
+    """VP9 mit Opus wird zu H.264 mit AAC."""
+    srv.herunterladen([f"{web}/vp9.webm"], "mp4")
+    e = srv.download_status(warten_s=50)["eintraege"][0]
+    assert e["zustand"] == "fertig" and e["datei"].endswith("vp9.mp4"), e
+    assert "Video: h264" in codecs(e["datei"]) and "Audio: aac" in codecs(e["datei"]) and " 320x240" in codecs(e["datei"])
+    assert [p.name for p in (ordner / "Videos").iterdir()] == ["vp9.mp4"]
 
 
 @braucht_programme
 def test_vorhandene_datei_bleibt(web, ordner):
-    """Liegt eine Datei mit dem Namen schon da, wird sie nicht verkleinert."""
+    """Liegt eine Datei mit dem Namen schon da, wird sie nicht umgewandelt."""
+    ordner = ordner / "Videos"
+    ordner.mkdir()
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=1280x720:rate=10", "-t", "1", str(ordner / "gross.mp4")], check=True)
     vorher = (ordner / "gross.mp4").read_bytes()
     srv.herunterladen([f"{web}/gross.mp4"], "mp4")
