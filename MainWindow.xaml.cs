@@ -21,6 +21,16 @@ public partial class MainWindow : Window
         ? Path.GetFullPath(other)
         : AppTheme.Folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
+    /// <summary>Unterordner im Zielordner, gleich benannt wie im MCP-Server.</summary>
+    private const string MusicFolder = "Musik", VideoFolder = "Videos";
+
+    /// <summary>Alle MP3s im Unterordner „Musik“ und, von früher, direkt im Zielordner.</summary>
+    private static List<string> Mp3Files() => new[] { Path.Combine(DownloadsFolder, MusicFolder), DownloadsFolder }
+        .Where(Directory.Exists)
+        .SelectMany(folder => Directory.EnumerateFiles(folder, "*.mp3"))
+        .OrderBy(Path.GetFileName)
+        .ToList();
+
     public MainWindow()
     {
         InitializeComponent();
@@ -36,7 +46,7 @@ public partial class MainWindow : Window
     private void ShowFolder()
     {
         FolderText.Text = $"Speichern in: {DownloadsFolder}";
-        FolderText.ToolTip = DownloadsFolder;
+        FolderText.ToolTip = $"{DownloadsFolder}\nMP3 im Unterordner {MusicFolder}, MP4 im Unterordner {VideoFolder}";
     }
 
     private void ChangeFolderButton_Click(object sender, RoutedEventArgs e)
@@ -136,6 +146,8 @@ public partial class MainWindow : Window
         {
             Directory.CreateDirectory(downloadsFolder);
             SanitizeMp3Files(downloadsFolder);
+            var musicFolder = Path.Combine(downloadsFolder, MusicFolder);
+            if (Directory.Exists(musicFolder)) SanitizeMp3Files(musicFolder);
             Log($"MP3-Namen geprüft: {downloadsFolder}");
         }
         catch (Exception ex)
@@ -220,7 +232,7 @@ public partial class MainWindow : Window
         var externalsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "externals");
         var ytdlp = Path.Combine(externalsFolder, "yt-dlp.exe");
         var ffmpeg = Path.Combine(externalsFolder, "ffmpeg.exe");
-        var downloadsFolder = DownloadsFolder;
+        var downloadsFolder = Path.Combine(DownloadsFolder, downloadMp4 ? VideoFolder : MusicFolder);
         Directory.CreateDirectory(downloadsFolder);
         Log($"Download-Ordner: {downloadsFolder}");
 
@@ -508,12 +520,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            var downloadsFolder = DownloadsFolder;
-
             Mp3ListBox.Items.Clear();
-            var mp3Files = Directory.EnumerateFiles(downloadsFolder, "*.mp3")
-                .OrderBy(f => Path.GetFileName(f))
-                .ToList();
+            var mp3Files = Mp3Files();
 
             foreach (var mp3File in mp3Files)
             {
@@ -545,18 +553,15 @@ public partial class MainWindow : Window
             if (string.IsNullOrWhiteSpace(cleanName)) cleanName = "Downloads";
 
             var playlistPath = Path.Combine(downloadsFolder, $"{cleanName}.m3u");
-            var mp3Files = Directory.EnumerateFiles(downloadsFolder, "*.mp3")
-                .OrderBy(f => Path.GetFileName(f))
-                .ToList();
+            var mp3Files = Mp3Files();
 
             using (var writer = new StreamWriter(playlistPath, false, System.Text.Encoding.UTF8))
             {
                 writer.WriteLine("#EXTM3U");
                 foreach (var mp3File in mp3Files)
                 {
-                    var fileName = Path.GetFileName(mp3File);
-                    writer.WriteLine($"#EXTINF:-1,{Path.GetFileNameWithoutExtension(fileName)}");
-                    writer.WriteLine(fileName);
+                    writer.WriteLine($"#EXTINF:-1,{Path.GetFileNameWithoutExtension(mp3File)}");
+                    writer.WriteLine(Path.GetRelativePath(downloadsFolder, mp3File));
                 }
             }
 

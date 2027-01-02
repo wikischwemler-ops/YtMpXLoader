@@ -39,6 +39,7 @@ FORMATE = {
 # Eintrag des Installers, AppId aus packaging/YtMp3Loader.iss
 DEINSTALLATION = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{B4BBA4C1-3D95-4BD1-9A26-4C50A7E4E0D7}_is1"
 MAX_HOEHE = 540
+UNTERORDNER = {"mp3": "Musik", "mp4": "Videos"}  # im Zielordner, wie im Programm
 OHNE_FENSTER = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 mcp = FastMCP("ytmpxloader", instructions=(
@@ -107,10 +108,9 @@ def _bereinigen(datei: Path) -> Path:
 
 
 def _mp3s() -> list[Path]:
-    ordner = _downloads()
-    if not ordner.is_dir():
-        return []
-    return sorted((p for p in ordner.iterdir() if p.is_file() and p.suffix.lower() == ".mp3"), key=lambda p: p.name.lower())
+    """Alle MP3s im Unterordner Musik und, von frueher, direkt im Zielordner."""
+    return sorted((p for ordner in (_downloads() / UNTERORDNER["mp3"], _downloads()) if ordner.is_dir()
+                   for p in ordner.iterdir() if p.is_file() and p.suffix.lower() == ".mp3"), key=lambda p: p.name.lower())
 
 
 def _info(ffmpeg: Path, datei: Path) -> tuple[int, bool, bool]:
@@ -147,7 +147,7 @@ class Auftrag:
 
     def _laden(self, e: dict) -> None:
         ytdlp, ffmpeg = _programme()
-        ordner = _downloads()
+        ordner = _downloads() / UNTERORDNER[self.fmt]
         ordner.mkdir(parents=True, exist_ok=True)
         vorher = {p.name.lower() for p in ordner.iterdir()}
         befehl = [str(ytdlp), "--ignore-config", "--newline", "--no-playlist", "--restrict-filenames", "--windows-filenames",
@@ -268,7 +268,7 @@ def status() -> dict:
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
 def herunterladen(urls: list[str], format: Literal["mp3", "mp4"] = "mp3") -> dict:
-    """Laedt eine oder mehrere Adressen nacheinander in den Downloads-Ordner: mp3 (320 kbit/s) oder mp4 (H.264 mit AAC, hoechstens 540p, laeuft auch auf iPhones).
+    """Laedt eine oder mehrere Adressen nacheinander in den Zielordner: mp3 (320 kbit/s) in dessen Unterordner Musik oder mp4 in Videos (H.264 mit AAC, hoechstens 540p, laeuft auch auf iPhones).
     Playlist-Adressen laden nur das einzelne Video. Kehrt sofort zurueck; den Fortschritt liefert download_status."""
     urls = [u.strip() for u in urls if u.strip()]
     if not urls:
@@ -308,7 +308,7 @@ def abbrechen(auftrag: int | None = None) -> dict:
 
 @mcp.tool(annotations=LESEN)
 def mp3_liste() -> dict:
-    """Alle MP3-Dateien im Downloads-Ordner mit Groesse in MB und Aenderungszeit."""
+    """Alle MP3-Dateien im Zielordner und dessen Unterordner Musik mit Groesse in MB und Aenderungszeit."""
     return {"ordner": str(_downloads()), "dateien": [
         {"name": p.name, "mb": round((st := p.stat()).st_size / 1e6, 1),
          "geaendert": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime))} for p in _mp3s()]}
@@ -316,7 +316,7 @@ def mp3_liste() -> dict:
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True))
 def namen_pruefen(nur_anzeigen: bool = True) -> dict:
-    """Bereinigt die Namen aller MP3-Dateien im Downloads-Ordner (nur Buchstaben, Ziffern und _), auch solcher, die nicht
+    """Bereinigt die Namen aller MP3-Dateien im Zielordner und dessen Unterordner Musik (nur Buchstaben, Ziffern und _), auch solcher, die nicht
     von diesem Programm stammen. nur_anzeigen=true nennt nur die betroffenen Dateien, erst false benennt um."""
     betroffen = [p for p in _mp3s() if _sauber(p.stem, "download").lower() != p.stem.lower()]
     if nur_anzeigen:
@@ -326,19 +326,21 @@ def namen_pruefen(nur_anzeigen: bool = True) -> dict:
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True))
 def playlist_erstellen(name: str = "Downloads", dateien: list[str] | None = None) -> dict:
-    """Schreibt eine .m3u-Playlist fuer iTunes in den Downloads-Ordner: aus allen MP3s dort oder nur aus den
+    """Schreibt eine .m3u-Playlist fuer iTunes in den Zielordner: aus allen MP3s dort und im Unterordner Musik oder nur aus den
     angegebenen Dateinamen in dieser Reihenfolge. Eine Playlist mit gleichem Namen wird ersetzt."""
-    vorhanden = {p.name.lower(): p.name for p in _mp3s()}
+    mp3s = _mp3s()
+    # bei gleichem Namen gilt die Datei im Unterordner Musik
+    vorhanden = {p.name.lower(): p for p in sorted(mp3s, key=lambda p: p.parent != _downloads())}
     if dateien is None:
-        titel = list(vorhanden.values())
+        titel = mp3s
     else:
         if fehlt := [d for d in dateien if d.lower() not in vorhanden]:
-            raise ValueError(f"Nicht im Downloads-Ordner: {', '.join(fehlt)}")
+            raise ValueError(f"Nicht im Zielordner: {', '.join(fehlt)}")
         titel = [vorhanden[d.lower()] for d in dateien]
     if not titel:
-        raise ValueError("Keine MP3-Dateien im Downloads-Ordner")
+        raise ValueError("Keine MP3-Dateien im Zielordner")
     ziel = _downloads() / f"{_sauber(name, 'Downloads')}.m3u"
-    zeilen = ["#EXTM3U"] + [z for t in titel for z in (f"#EXTINF:-1,{Path(t).stem}", t)]
+    zeilen = ["#EXTM3U"] + [z for t in titel for z in (f"#EXTINF:-1,{t.stem}", str(t.relative_to(_downloads())))]
     # wie das Programm: UTF-8 mit BOM und Windows-Zeilenenden
     ziel.write_text("\n".join(zeilen) + "\n", encoding="utf-8-sig", newline="\r\n")
     return {"playlist": str(ziel), "titel": len(titel)}
