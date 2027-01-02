@@ -32,7 +32,7 @@ MAX_WARTEN_S = 50
 LESEN = ToolAnnotations(readOnlyHint=True)
 FORMATE = {
     "mp3": ["-f", "ba/b", "--extract-audio", "--audio-format", "mp3", "--audio-quality", "320K"],
-    "mp4": ["-f", "bv*[height<=540]+ba/b[height<=540]/b", "--merge-output-format", "mp4"],
+    "mp4": ["-f", "bv*[height<=540][vcodec^=avc1]+ba[acodec^=mp4a]/b[height<=540][vcodec^=avc1][acodec^=mp4a]/bv*[height<=540]+ba/b[height<=540]/b", "--merge-output-format", "mp4"],
 }
 # Eintrag des Installers, AppId aus packaging/YtMp3Loader.iss
 DEINSTALLATION = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{B4BBA4C1-3D95-4BD1-9A26-4C50A7E4E0D7}_is1"
@@ -40,7 +40,7 @@ MAX_HOEHE = 540
 OHNE_FENSTER = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 mcp = FastMCP("ytmpxloader", instructions=(
-    "Laedt Videos ueber yt-dlp als MP3 (320 kbit/s) oder MP4 (hoechstens 540p). herunterladen startet im Hintergrund; "
+    "Laedt Videos ueber yt-dlp als MP3 (320 kbit/s) oder MP4 (H.264 mit AAC, hoechstens 540p, laeuft auch auf iPhones). herunterladen startet im Hintergrund; "
     "mit download_status verfolgen, bis fertig true ist. Nur Inhalte laden, fuer die der Nutzer die Rechte hat."))
 
 
@@ -101,12 +101,13 @@ def _mp3s() -> list[Path]:
     return sorted((p for p in ordner.iterdir() if p.is_file() and p.suffix.lower() == ".mp3"), key=lambda p: p.name.lower())
 
 
-def _hoehe(ffmpeg: Path, datei: Path) -> int:
-    """Bildhoehe der Datei, 0 ohne Bild."""
+def _info(ffmpeg: Path, datei: Path) -> tuple[int, bool, bool]:
+    """Bildhoehe (0 ohne Bild) und ob Bild und Ton schon so vorliegen, wie iPhones sie abspielen: H.264 und AAC."""
     p = subprocess.run([str(ffmpeg), "-hide_banner", "-i", str(datei)], stdin=subprocess.DEVNULL, capture_output=True,
                        encoding="utf-8", errors="replace", creationflags=OHNE_FENSTER)
-    m = re.search(r"Video:.*?\b\d{2,5}x(\d{2,5})\b", p.stderr)
-    return int(m[1]) if m else 0
+    bild = re.search(r"Video: (\w+).*?\b\d{2,5}x(\d{2,5})\b", p.stderr)
+    ton = re.search(r"Audio: (\w+)", p.stderr)
+    return (int(bild[2]) if bild else 0, bool(bild and bild[1] == "h264" and re.search(r" yuv420p\b", bild[0])), not ton or ton[1] == "aac")
 
 
 class Auftrag:
@@ -151,7 +152,7 @@ class Auftrag:
             return
         # Eine Datei, die schon vorher da war, gehoert dem Benutzer und bleibt, wie sie ist.
         if self.fmt == "mp4" and not self.abbruch.is_set() and datei.name.lower() not in vorher:
-            datei = self._verkleinern(ffmpeg, datei, e)
+            datei = self._anpassen(ffmpeg, datei, e)
         if self.abbruch.is_set():
             e["zustand"] = "abgebrochen"
         else:
@@ -175,15 +176,20 @@ class Auftrag:
         self.prozess = None
         return p.returncode, datei, meldung
 
-    def _verkleinern(self, ffmpeg: Path, datei: Path, e: dict) -> Path:
-        """Haelt die Grenze auch ein, wenn die Quelle nichts Kleineres anbietet, etwa bei direkten Links auf eine Datei."""
-        if _hoehe(ffmpeg, datei) <= MAX_HOEHE:
+    def _anpassen(self, ffmpeg: Path, datei: Path, e: dict) -> Path:
+        """Sorgt fuer hoechstens 540p und fuer H.264 mit AAC: AV1, VP9 und Opus spielen viele iPhones nicht ab.
+        Gewandelt wird nur, was noch nicht passt; YouTube liefert meist schon das Richtige."""
+        hoehe, bild_passt, ton_passt = _info(ffmpeg, datei)
+        bild_passt = bild_passt and hoehe <= MAX_HOEHE
+        if not hoehe or (bild_passt and ton_passt and datei.suffix.lower() == ".mp4"):
             return datei
-        e["zustand"] = "verkleinert"
-        klein = datei.with_name(f"{datei.stem}.540p.mp4")
-        with subprocess.Popen([str(ffmpeg), "-v", "error", "-y", "-i", str(datei), "-map", "0:v:0", "-map", "0:a?", "-vf", f"scale=-2:{MAX_HOEHE}",
-                               "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "copy",
-                               "-movflags", "+faststart", str(klein)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        e["zustand"] = "wandelt"
+        neu = datei.with_name(f"{datei.stem}.neu.mp4")
+        bild = ["copy"] if bild_passt else ["libx264", "-vf", f"scale=-2:{min(MAX_HOEHE, hoehe // 2 * 2)}", "-preset", "veryfast", "-crf", "20",
+                                            "-pix_fmt", "yuv420p"]
+        ton = ["copy"] if ton_passt else ["aac", "-b:a", "192k"]
+        with subprocess.Popen([str(ffmpeg), "-v", "error", "-y", "-i", str(datei), "-map", "0:v:0", "-map", "0:a:0?", "-c:v", *bild, "-c:a", *ton,
+                               "-movflags", "+faststart", str(neu)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", creationflags=OHNE_FENSTER) as p:
             self.prozess = p
             if self.abbruch.is_set():
@@ -191,13 +197,13 @@ class Auftrag:
             ausgabe = p.stdout.read().strip()
         self.prozess = None
         if p.returncode:
-            klein.unlink(missing_ok=True)
+            neu.unlink(missing_ok=True)
             if self.abbruch.is_set():
                 return datei
-            raise RuntimeError(f"Verkleinern auf {MAX_HOEHE}p fehlgeschlagen, {datei.name} bleibt in voller Groesse: {ausgabe[-300:]}")
+            raise RuntimeError(f"Umwandeln fehlgeschlagen, {datei.name} bleibt unveraendert: {ausgabe[-300:]}")
         datei.unlink()
         ziel = datei.with_suffix(".mp4")
-        return klein if ziel.exists() else klein.rename(ziel)
+        return neu if ziel.exists() else neu.rename(ziel)
 
     def stoppen(self) -> None:
         self.abbruch.set()
@@ -250,7 +256,7 @@ def status() -> dict:
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
 def herunterladen(urls: list[str], format: Literal["mp3", "mp4"] = "mp3") -> dict:
-    """Laedt eine oder mehrere Adressen nacheinander in den Downloads-Ordner: mp3 (320 kbit/s) oder mp4 (hoechstens 540p).
+    """Laedt eine oder mehrere Adressen nacheinander in den Downloads-Ordner: mp3 (320 kbit/s) oder mp4 (H.264 mit AAC, hoechstens 540p, laeuft auch auf iPhones).
     Playlist-Adressen laden nur das einzelne Video. Kehrt sofort zurueck; den Fortschritt liefert download_status."""
     urls = [u.strip() for u in urls if u.strip()]
     if not urls:

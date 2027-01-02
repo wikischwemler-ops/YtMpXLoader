@@ -42,6 +42,8 @@ def web(tmp_path_factory):
                     "-t", "2", "-pix_fmt", "yuv420p", str(quelle / "Mein Test-Video.mp4")], check=True)
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=1280x720:rate=10", "-f", "lavfi", "-i", "sine=440",
                     "-t", "2", "-pix_fmt", "yuv420p", str(quelle / "gross.mp4")], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10", "-f", "lavfi", "-i", "sine=440",
+                    "-t", "2", "-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-c:a", "libopus", str(quelle / "vp9.webm")], check=True)
 
     class Antwort(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
@@ -193,6 +195,16 @@ def test_mp4_hoechstens_540p(web, ordner):
     assert " 960x540" in codecs(gross["datei"]) and "Audio: aac" in codecs(gross["datei"])
     assert " 320x240" in codecs(klein["datei"])
     assert sorted(p.name for p in ordner.iterdir()) == ["Mein_Test_Video.mp4", "gross.mp4"]
+
+
+@braucht_programme
+def test_mp4_laeuft_auf_iphones(web, ordner):
+    """VP9 mit Opus wird zu H.264 mit AAC."""
+    srv.herunterladen([f"{web}/vp9.webm"], "mp4")
+    e = srv.download_status(warten_s=50)["eintraege"][0]
+    assert e["zustand"] == "fertig" and e["datei"].endswith("vp9.mp4"), e
+    assert "Video: h264" in codecs(e["datei"]) and "Audio: aac" in codecs(e["datei"]) and " 320x240" in codecs(e["datei"])
+    assert [p.name for p in ordner.iterdir()] == ["vp9.mp4"]
 
 
 @braucht_programme

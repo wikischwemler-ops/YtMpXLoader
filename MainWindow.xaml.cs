@@ -194,7 +194,7 @@ public partial class MainWindow : Window
 
         OverallStatusText.Text = "Running";
         var downloadMp4 = FormatToggle.IsChecked == true;
-        Log(downloadMp4 ? "Format: MP4, maximal 540p" : "Format: MP3, 320 kbit/s");
+        Log(downloadMp4 ? "Format: MP4 (H.264/AAC), maximal 540p" : "Format: MP3, 320 kbit/s");
 
         var externalsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "externals");
         var ytdlp = Path.Combine(externalsFolder, "yt-dlp.exe");
@@ -232,7 +232,7 @@ public partial class MainWindow : Window
                 // Eine Datei, die schon vorher da war, gehört dem Nutzer und bleibt, wie sie ist.
                 if (downloadMp4 && file is not null && File.Exists(file) && !existingMp4Files.Contains(file))
                 {
-                    await VideoLimit.ApplyAsync(ffmpeg, file, () => item.StatusText.Text = $"Shrinking to {VideoLimit.MaxHeight}p", Log);
+                    await Mp4Format.ApplyAsync(ffmpeg, file, () => item.StatusText.Text = "Converting for iPhone", Log);
                 }
                 DeleteTemporaryWebmFiles(downloadsFolder, existingWebmFiles);
                 SanitizeMp3Files(downloadsFolder, existingMp3Files);
@@ -397,7 +397,7 @@ public partial class MainWindow : Window
         string? file = null;
         var forbidden = false;
         var formatArguments = downloadMp4
-            ? "-f \"bv*[height<=540]+ba/b[height<=540]/b\" --merge-output-format mp4"
+            ? "-f \"bv*[height<=540][vcodec^=avc1]+ba[acodec^=mp4a]/b[height<=540][vcodec^=avc1][acodec^=mp4a]/bv*[height<=540]+ba/b[height<=540]/b\" --merge-output-format mp4"
             : "-f \"ba/b\" --extract-audio --audio-format mp3 --audio-quality 320K";
 
         var psi = new ProcessStartInfo

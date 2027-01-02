@@ -23,7 +23,7 @@ All pictures with demo data.
 
 - Paste several URLs at once (one per line), they are downloaded one after another
 - Switch **MP3 / MP4** next to "Start"
-- MP4 stays at 540p at most: a source that offers nothing smaller, such as a direct link to a file, is scaled down after the download
+- MP4 plays on iPhones: always H.264 with AAC, 540p at most. What a source offers only in another form is converted after the download
 - Progress bar per entry and in total, log with time
 - File names are cleaned up (only letters, digits and `_`), temporary `.webm` files deleted
 - **Downloads** opens the folder or brings an Explorer window that is already open to the front
