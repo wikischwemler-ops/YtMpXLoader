@@ -8,12 +8,14 @@ Arbeitet wie das Programm (gleiche Formate, bereinigte Namen, Ordner Downloads) 
 
 Umgebung (alles optional):
   YTMPX_EXTERNALS  Ordner mit yt-dlp.exe und ffmpeg.exe; Standard: Ordner der Installation (aus der Registry), sonst PATH
-  YTMPX_DOWNLOADS  Zielordner; Standard: Downloads des Benutzers
+  YTMPX_DOWNLOADS  Zielordner; Standard: der im Programm gewaehlte Ordner, sonst Downloads des Benutzers
+  YTMPX_SETTINGS   Einstellungen des Programms; Standard: %APPDATA%\\YT MPx Loader\\settings.json
 Start: uv run --script mcp/mcp_server.py
 """
 from __future__ import annotations
 
 import atexit
+import json
 import os
 import re
 import shutil
@@ -45,7 +47,17 @@ mcp = FastMCP("ytmpxloader", instructions=(
 
 
 def _downloads() -> Path:
-    return Path(os.environ.get("YTMPX_DOWNLOADS") or Path.home() / "Downloads")
+    return Path(os.environ.get("YTMPX_DOWNLOADS") or _gewaehlter_ordner() or Path.home() / "Downloads")
+
+
+def _gewaehlter_ordner() -> str | None:
+    """Zielordner, den der Nutzer im Programm eingestellt hat."""
+    datei = os.environ.get("YTMPX_SETTINGS") or Path(os.environ.get("APPDATA", "")) / "YT MPx Loader" / "settings.json"
+    try:
+        ordner = json.loads(Path(datei).read_text("utf-8-sig")).get("Folder")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return ordner if isinstance(ordner, str) and os.path.isabs(ordner) else None
 
 
 def _installationsordner() -> Path | None:

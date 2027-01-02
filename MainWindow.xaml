@@ -268,6 +268,13 @@
             <StackPanel Grid.Row="1" Orientation="Vertical" Margin="0,8,0,0">
                 <DockPanel Margin="0,0,0,4">
                     <TextBlock x:Name="OverallStatusText" Text="Idle" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+                    <!-- Während eines Downloads gesperrt, damit alle Dateien im selben Ordner landen. -->
+                    <Button x:Name="ChangeFolderButton" DockPanel.Dock="Right" Content="Ändern…" Padding="10,1" FontWeight="Normal"
+                            IsEnabled="{Binding IsEnabled, ElementName=StartButton}"
+                            Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" BorderBrush="{DynamicResource Line}"
+                            Click="ChangeFolderButton_Click" ToolTip="Anderen Ordner für die Downloads wählen"/>
+                    <TextBlock x:Name="FolderText" Margin="16,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Text}"/>
                 </DockPanel>
                 <ProgressBar x:Name="OverallProgress" Height="18" Minimum="0" Maximum="100" Value="0"/>
             </StackPanel>

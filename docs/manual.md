@@ -4,7 +4,7 @@ Full manual. Short version: [README.md](../README.md)
 
 Windows program (WPF, .NET 8) that downloads several videos one after another with
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) – as **MP3** (320 kbit/s) or
-**MP4** (540p at most) – and puts them into the user's `Downloads` folder.
+**MP4** (540p at most) – and puts them into the user's `Downloads` folder or another folder of your choice.
 
 ![Download view: four URLs, two finished, one downloading](images/download.png)
 *Download: one URL per line, progress per entry and in total, the log at the bottom.*
@@ -23,9 +23,10 @@ All pictures with demo data.
 
 - Paste several URLs at once (one per line), they are downloaded one after another
 - Switch **MP3 / MP4** next to "Start"
-- MP4 plays on iPhones: always H.264 with AAC, 540p at most. What a source offers only in another form is converted after the download
+- MP4 plays on the PC and on iPhones: always H.264 with AAC, 540p at most. What a source offers only in another form is converted after the download
 - Progress bar per entry and in total, log with time
 - File names are cleaned up (only letters, digits and `_`), temporary `.webm` files deleted
+- **Ändern…** (change) at the bottom picks another folder for the downloads; the choice is saved and the MCP server uses it too
 - **Downloads** opens the folder or brings an Explorer window that is already open to the front
 - **Namen prüfen** (check names) cleans up all MP3 names in the Downloads folder
 - Tab **Playlist**: create an `.m3u` file for iTunes from all MP3s

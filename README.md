@@ -11,7 +11,8 @@ Windows program that downloads several videos one after another with [yt-dlp](ht
 ## Key points
 
 - Paste one URL per line, choose MP3 or MP4, press **Start**
-- MP4 files play on iPhones too (H.264 with AAC)
+- MP4 files play on the PC and on iPhones (H.264 with AAC)
+- Choose the folder for the downloads
 - Progress per entry and in total, plus a log
 - Playlist file (`.m3u`) made from all MP3s
 - Seventeen colour themes, each light and dark

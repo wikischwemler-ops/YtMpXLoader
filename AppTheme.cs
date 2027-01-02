@@ -10,14 +10,18 @@ namespace YtMp3Loader;
 
 /// <summary>
 /// Hell, Dunkel oder wie Windows und das gewählte Farbthema. Setzt die Farben, die MainWindow.xaml über
-/// DynamicResource benutzt, und merkt sich die Wahl in %APPDATA%\YT MPx Loader\settings.json.
+/// DynamicResource benutzt, und merkt sich die Wahl in %APPDATA%\YT MPx Loader\settings.json, dazu den Zielordner.
+/// Den Zielordner („Folder“) liest auch der MCP-Server.
 /// </summary>
 public static class AppTheme
 {
-    private sealed record Saved(string? Mode, string? Colors);
+    private sealed record Saved(string? Mode, string? Colors, string? Folder = null);
 
     public static string Mode { get; private set; } = ThemePalettes.DefaultMode;
     public static string Colors { get; private set; } = ThemePalettes.DefaultId;
+
+    /// <summary>Selbst gewählter Zielordner; null: Downloads des Benutzers.</summary>
+    public static string? Folder { get; private set; }
 
     /// <summary>Anderer Ort über die Umgebungsvariable YTMPX_SETTINGS (zum Testen und für Bilder).</summary>
     private static string FilePath => Environment.GetEnvironmentVariable("YTMPX_SETTINGS") is { Length: > 0 } other
@@ -33,6 +37,7 @@ public static class AppTheme
             {
                 Mode = ThemePalettes.Mode(saved.Mode);
                 Colors = ThemePalettes.Get(saved.Colors).Id;
+                Folder = Path.IsPathFullyQualified(saved.Folder ?? "") ? saved.Folder : null;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -53,10 +58,21 @@ public static class AppTheme
         Mode = ThemePalettes.Mode(mode);
         Colors = ThemePalettes.Get(colors).Id;
         Apply();
+        Save();
+    }
+
+    public static void ChooseFolder(string folder)
+    {
+        Folder = folder;
+        Save();
+    }
+
+    private static void Save()
+    {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(new Saved(Mode, Colors)));
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(new Saved(Mode, Colors, Folder)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

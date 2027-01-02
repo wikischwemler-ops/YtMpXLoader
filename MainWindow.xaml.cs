@@ -16,10 +16,10 @@ public partial class MainWindow : Window
     private const string FileMark = "DATEI=";
     private readonly ScreenFit? _fit;
 
-    /// <summary>Zielordner; anderer Ort über YTMPX_DOWNLOADS, wie beim MCP-Server.</summary>
+    /// <summary>Zielordner wie beim MCP-Server: YTMPX_DOWNLOADS, sonst der gewählte Ordner, sonst Downloads.</summary>
     private static string DownloadsFolder => Environment.GetEnvironmentVariable("YTMPX_DOWNLOADS") is { Length: > 0 } other
         ? Path.GetFullPath(other)
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        : AppTheme.Folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
     public MainWindow()
     {
@@ -29,6 +29,27 @@ public partial class MainWindow : Window
         _fit = new ScreenFit(this, new DesignSize(Width, Height));
         _fit.ZoomChanged += () => UpdateResponsiveLayout(_fit.ContentWidth);
         UpdateResponsiveLayout(Width);
+        ShowFolder();
+        RefreshMp3List();
+    }
+
+    private void ShowFolder()
+    {
+        FolderText.Text = $"Speichern in: {DownloadsFolder}";
+        FolderText.ToolTip = DownloadsFolder;
+    }
+
+    private void ChangeFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Ordner für die Downloads wählen" };
+        if (Directory.Exists(DownloadsFolder)) dialog.InitialDirectory = DownloadsFolder;
+        if (dialog.ShowDialog(this) != true) return;
+
+        AppTheme.ChooseFolder(dialog.FolderName);
+        ShowFolder();
+        Log(DownloadsFolder == dialog.FolderName
+            ? $"Neuer Zielordner: {DownloadsFolder}"
+            : $"Gespeichert, aber YTMPX_DOWNLOADS gibt den Zielordner vor: {DownloadsFolder}");
         RefreshMp3List();
     }
 

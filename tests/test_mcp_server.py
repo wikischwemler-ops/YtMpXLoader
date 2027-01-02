@@ -70,6 +70,19 @@ def web(tmp_path_factory):
     s.shutdown()
 
 
+def test_zielordner_aus_dem_programm(tmp_path, monkeypatch, ordner):
+    """YTMPX_DOWNLOADS geht vor, dann der im Programm gewaehlte Ordner, dann Downloads."""
+    datei = tmp_path / "settings.json"
+    monkeypatch.setenv("YTMPX_SETTINGS", str(datei))
+    datei.write_text(json.dumps({"Mode": "light", "Folder": str(tmp_path / "Müsik")}), "utf-8")
+    assert srv._downloads() == ordner
+    monkeypatch.delenv("YTMPX_DOWNLOADS")
+    assert srv._downloads() == tmp_path / "Müsik"
+    for inhalt in ('{"Mode": "light", "Folder": null}', '{"Folder": "relativ"}', "kaputt", "[]"):
+        datei.write_text(inhalt, "utf-8")
+        assert srv._downloads() == Path.home() / "Downloads"
+
+
 def codecs(datei: str) -> str:
     return subprocess.run(["ffmpeg", "-hide_banner", "-i", datei], capture_output=True, text=True).stderr
 
