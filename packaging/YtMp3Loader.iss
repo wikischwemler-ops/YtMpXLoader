@@ -3,7 +3,7 @@
 ; Bauen: build-installer.ps1 (übergibt die Version aus YtMp3Loader.csproj)
 
 #ifndef AppVersion
-  #define AppVersion "2.3.1"
+  #define AppVersion "2.3.2"
 #endif
 #define AppName "YT MPx Loader"
 #define AppExe "YtMp3Loader.exe"

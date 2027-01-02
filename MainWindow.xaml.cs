@@ -13,11 +13,12 @@ namespace YtMp3Loader;
 public partial class MainWindow : Window
 {
     private readonly List<PerItemUI> _items = new();
+    private const string FileMark = "DATEI=";
     private readonly ScreenFit? _fit;
 
     /// <summary>Zielordner; anderer Ort über YTMPX_DOWNLOADS, wie beim MCP-Server.</summary>
     private static string DownloadsFolder => Environment.GetEnvironmentVariable("YTMPX_DOWNLOADS") is { Length: > 0 } other
-        ? other
+        ? Path.GetFullPath(other)
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
     public MainWindow()
@@ -126,6 +127,7 @@ public partial class MainWindow : Window
     {
         var isCompact = width < 650;
 
+        TitleText.Visibility = width < 520 ? Visibility.Collapsed : Visibility.Visible; // Platz für die Knöpfe
         ActivityColumn.Width = new GridLength(isCompact ? 0 : 46);
         ExplorerColumn.Width = new GridLength(isCompact ? 0 : 190);
 
@@ -226,7 +228,12 @@ public partial class MainWindow : Window
                 var existingMp4Files = new HashSet<string>(
                     Directory.EnumerateFiles(downloadsFolder, "*.mp4"),
                     StringComparer.OrdinalIgnoreCase);
-                await ProcessUrl(ytdlp, downloadsFolder, item.Url, item.ProgressBar, item.StatusText, downloadMp4);
+                var file = await ProcessUrl(ytdlp, downloadsFolder, item.Url, item.ProgressBar, item.StatusText, downloadMp4);
+                // Eine Datei, die schon vorher da war, gehört dem Nutzer und bleibt, wie sie ist.
+                if (downloadMp4 && file is not null && File.Exists(file) && !existingMp4Files.Contains(file))
+                {
+                    await VideoLimit.ApplyAsync(ffmpeg, file, () => item.StatusText.Text = $"Shrinking to {VideoLimit.MaxHeight}p", Log);
+                }
                 DeleteTemporaryWebmFiles(downloadsFolder, existingWebmFiles);
                 SanitizeMp3Files(downloadsFolder, existingMp3Files);
                 SanitizeMp4Files(downloadsFolder, existingMp4Files);
@@ -367,9 +374,28 @@ public partial class MainWindow : Window
         }
     }
 
-    private Task ProcessUrl(string ytdlpPath, string downloadsFolder, string url, ProgressBar pb, TextBlock statusText, bool downloadMp4)
+    /// <summary>Lädt eine Adresse und liefert die fertige Datei. YouTube lehnt einzelne Anfragen mit 403 ab: dann ein zweiter Versuch.</summary>
+    private async Task<string?> ProcessUrl(string ytdlpPath, string downloadsFolder, string url, ProgressBar pb, TextBlock statusText, bool downloadMp4)
     {
-        var tcs = new TaskCompletionSource<bool>();
+        try
+        {
+            return await RunYtDlp(ytdlpPath, downloadsFolder, url, pb, statusText, downloadMp4);
+        }
+        catch (ForbiddenException)
+        {
+            Log("Anfrage abgelehnt (403), zweiter Versuch.");
+            pb.Value = 0;
+            return await RunYtDlp(ytdlpPath, downloadsFolder, url, pb, statusText, downloadMp4);
+        }
+    }
+
+    private sealed class ForbiddenException(string message) : InvalidOperationException(message);
+
+    private Task<string?> RunYtDlp(string ytdlpPath, string downloadsFolder, string url, ProgressBar pb, TextBlock statusText, bool downloadMp4)
+    {
+        var tcs = new TaskCompletionSource<string?>();
+        string? file = null;
+        var forbidden = false;
         var formatArguments = downloadMp4
             ? "-f \"bv*[height<=540]+ba/b[height<=540]/b\" --merge-output-format mp4"
             : "-f \"ba/b\" --extract-audio --audio-format mp3 --audio-quality 320K";
@@ -377,9 +403,11 @@ public partial class MainWindow : Window
         var psi = new ProcessStartInfo
         {
             FileName = ytdlpPath,
-                Arguments = $"--newline --no-playlist --restrict-filenames --windows-filenames {formatArguments} -o \"{Path.Combine(downloadsFolder, "%(title)s.%(ext)s")}\" \"{url}\"",
+                Arguments = $"--encoding utf-8 --newline --no-simulate --no-quiet --progress --print \"after_move:{FileMark}%(filepath)s\" --no-playlist --restrict-filenames --windows-filenames {formatArguments} -o \"{Path.Combine(downloadsFolder, "%(title)s.%(ext)s")}\" \"{url}\"",
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8,
             UseShellExecute = false,
             CreateNoWindow = true,
         };
@@ -388,6 +416,7 @@ public partial class MainWindow : Window
 
         proc.Exited += (s, e) =>
         {
+            proc.WaitForExit(); // erst danach ist die Ausgabe vollständig gelesen
             pb.Dispatcher.Invoke(() =>
             {
                 if (pb.Value < 100) pb.Value = 100;
@@ -395,12 +424,12 @@ public partial class MainWindow : Window
             });
             if (proc.ExitCode == 0)
             {
-                tcs.TrySetResult(true);
+                tcs.TrySetResult(file);
             }
             else
             {
-                tcs.TrySetException(new InvalidOperationException(
-                    $"yt-dlp wurde mit Exit-Code {proc.ExitCode} beendet. Siehe Log für Details."));
+                var message = $"yt-dlp wurde mit Exit-Code {proc.ExitCode} beendet. Siehe Log für Details.";
+                tcs.TrySetException(forbidden ? new ForbiddenException(message) : new InvalidOperationException(message));
             }
             proc.Dispose();
         };
@@ -409,6 +438,12 @@ public partial class MainWindow : Window
 
         void HandleOutput(string line)
         {
+            if (line.StartsWith(FileMark, StringComparison.Ordinal))
+            {
+                file = line[FileMark.Length..].Trim();
+                return;
+            }
+            if (line.StartsWith("ERROR:", StringComparison.Ordinal) && line.Contains("HTTP Error 403")) forbidden = true;
             Log(line);
             var match = regex.Match(line);
             if (!match.Success || !double.TryParse(match.Groups[1].Value,

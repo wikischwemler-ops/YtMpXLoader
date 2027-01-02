@@ -36,6 +36,7 @@ FORMATE = {
 }
 # Eintrag des Installers, AppId aus packaging/YtMp3Loader.iss
 DEINSTALLATION = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{B4BBA4C1-3D95-4BD1-9A26-4C50A7E4E0D7}_is1"
+MAX_HOEHE = 540
 OHNE_FENSTER = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 mcp = FastMCP("ytmpxloader", instructions=(
@@ -100,6 +101,14 @@ def _mp3s() -> list[Path]:
     return sorted((p for p in ordner.iterdir() if p.is_file() and p.suffix.lower() == ".mp3"), key=lambda p: p.name.lower())
 
 
+def _hoehe(ffmpeg: Path, datei: Path) -> int:
+    """Bildhoehe der Datei, 0 ohne Bild."""
+    p = subprocess.run([str(ffmpeg), "-hide_banner", "-i", str(datei)], stdin=subprocess.DEVNULL, capture_output=True,
+                       encoding="utf-8", errors="replace", creationflags=OHNE_FENSTER)
+    m = re.search(r"Video:.*?\b\d{2,5}x(\d{2,5})\b", p.stderr)
+    return int(m[1]) if m else 0
+
+
 class Auftrag:
     """Eine Liste von Adressen, die nacheinander geladen wird."""
 
@@ -127,11 +136,28 @@ class Auftrag:
         ytdlp, ffmpeg = _programme()
         ordner = _downloads()
         ordner.mkdir(parents=True, exist_ok=True)
+        vorher = {p.name.lower() for p in ordner.iterdir()}
         befehl = [str(ytdlp), "--ignore-config", "--newline", "--no-playlist", "--restrict-filenames", "--windows-filenames",
                   "--encoding", "utf-8", "--ffmpeg-location", str(ffmpeg), *FORMATE[self.fmt],
                   "--no-simulate", "--no-quiet", "--progress", "--print", "after_move:DATEI=%(filepath)s",
                   "-o", str(ordner / "%(title)s.%(ext)s"), "--", e["url"]]
         e["zustand"] = "laedt"
+        code, datei, meldung = self._ytdlp(befehl, e)
+        if code and "HTTP Error 403" in meldung and not self.abbruch.is_set():
+            # YouTube lehnt einzelne Anfragen ab; mit neu geholten Adressen klappt es meist.
+            code, datei, meldung = self._ytdlp(befehl, e)
+        if not self.abbruch.is_set() and (code or datei is None or not datei.is_file()):
+            e.update(zustand="fehler", fehler=meldung or f"yt-dlp endete mit Code {code} ohne Datei")
+            return
+        # Eine Datei, die schon vorher da war, gehoert dem Benutzer und bleibt, wie sie ist.
+        if self.fmt == "mp4" and not self.abbruch.is_set() and datei.name.lower() not in vorher:
+            datei = self._verkleinern(ffmpeg, datei, e)
+        if self.abbruch.is_set():
+            e["zustand"] = "abgebrochen"
+        else:
+            e.update(zustand="fertig", prozent=100.0, datei=str(_bereinigen(datei)))
+
+    def _ytdlp(self, befehl: list[str], e: dict) -> tuple[int, Path | None, str]:
         datei, meldung = None, ""
         with subprocess.Popen(befehl, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               encoding="utf-8", errors="replace", creationflags=OHNE_FENSTER) as p:
@@ -147,12 +173,31 @@ class Auftrag:
                 elif m := re.search(r"\b(\d{1,3}(?:\.\d+)?)%", zeile):
                     e["prozent"] = max(e["prozent"], min(100.0, float(m[1])))
         self.prozess = None
-        if self.abbruch.is_set():
-            e["zustand"] = "abgebrochen"
-        elif p.returncode or datei is None or not datei.is_file():
-            e.update(zustand="fehler", fehler=meldung or f"yt-dlp endete mit Code {p.returncode} ohne Datei")
-        else:
-            e.update(zustand="fertig", prozent=100.0, datei=str(_bereinigen(datei)))
+        return p.returncode, datei, meldung
+
+    def _verkleinern(self, ffmpeg: Path, datei: Path, e: dict) -> Path:
+        """Haelt die Grenze auch ein, wenn die Quelle nichts Kleineres anbietet, etwa bei direkten Links auf eine Datei."""
+        if _hoehe(ffmpeg, datei) <= MAX_HOEHE:
+            return datei
+        e["zustand"] = "verkleinert"
+        klein = datei.with_name(f"{datei.stem}.540p.mp4")
+        with subprocess.Popen([str(ffmpeg), "-v", "error", "-y", "-i", str(datei), "-map", "0:v:0", "-map", "0:a?", "-vf", f"scale=-2:{MAX_HOEHE}",
+                               "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "copy",
+                               "-movflags", "+faststart", str(klein)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", creationflags=OHNE_FENSTER) as p:
+            self.prozess = p
+            if self.abbruch.is_set():
+                p.kill()
+            ausgabe = p.stdout.read().strip()
+        self.prozess = None
+        if p.returncode:
+            klein.unlink(missing_ok=True)
+            if self.abbruch.is_set():
+                return datei
+            raise RuntimeError(f"Verkleinern auf {MAX_HOEHE}p fehlgeschlagen, {datei.name} bleibt in voller Groesse: {ausgabe[-300:]}")
+        datei.unlink()
+        ziel = datei.with_suffix(".mp4")
+        return klein if ziel.exists() else klein.rename(ziel)
 
     def stoppen(self) -> None:
         self.abbruch.set()

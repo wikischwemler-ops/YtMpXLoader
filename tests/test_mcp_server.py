@@ -40,6 +40,8 @@ def web(tmp_path_factory):
     quelle = tmp_path_factory.mktemp("web")
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10", "-f", "lavfi", "-i", "sine=440",
                     "-t", "2", "-pix_fmt", "yuv420p", str(quelle / "Mein Test-Video.mp4")], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=1280x720:rate=10", "-f", "lavfi", "-i", "sine=440",
+                    "-t", "2", "-pix_fmt", "yuv420p", str(quelle / "gross.mp4")], check=True)
 
     class Antwort(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
@@ -180,3 +182,41 @@ def test_findet_app_in_eigenem_ordner(monkeypatch, tmp_path):
     finally:
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, schluessel)
     assert srv._installationsordner() is None
+
+
+@braucht_programme
+def test_mp4_hoechstens_540p(web, ordner):
+    """Ein direkter Link bietet nur eine Groesse an: Die Grenze gilt trotzdem."""
+    srv.herunterladen([f"{web}/gross.mp4", f"{web}/Mein%20Test-Video.mp4"], "mp4")
+    gross, klein = srv.download_status(warten_s=50)["eintraege"]
+    assert gross["zustand"] == klein["zustand"] == "fertig", (gross, klein)
+    assert " 960x540" in codecs(gross["datei"]) and "Audio: aac" in codecs(gross["datei"])
+    assert " 320x240" in codecs(klein["datei"])
+    assert sorted(p.name for p in ordner.iterdir()) == ["Mein_Test_Video.mp4", "gross.mp4"]
+
+
+@braucht_programme
+def test_vorhandene_datei_bleibt(web, ordner):
+    """Liegt eine Datei mit dem Namen schon da, wird sie nicht verkleinert."""
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=1280x720:rate=10", "-t", "1", str(ordner / "gross.mp4")], check=True)
+    vorher = (ordner / "gross.mp4").read_bytes()
+    srv.herunterladen([f"{web}/gross.mp4"], "mp4")
+    srv.download_status(warten_s=50)
+    assert (ordner / "gross.mp4").read_bytes() == vorher
+
+
+def test_zweiter_versuch_bei_403(ordner, monkeypatch):
+    rufe = []
+
+    def ytdlp(self, befehl, e):
+        rufe.append(1)
+        if len(rufe) == 1:
+            return 1, None, "unable to download video data: HTTP Error 403: Forbidden"
+        datei = ordner / "lied.mp3"
+        datei.write_bytes(b"x")
+        return 0, datei, ""
+
+    monkeypatch.setattr(srv, "_programme", lambda: (Path("yt-dlp"), Path("ffmpeg")))
+    monkeypatch.setattr(srv.Auftrag, "_ytdlp", ytdlp)
+    srv.herunterladen(["https://example.org/x"])
+    assert srv.download_status(warten_s=10)["eintraege"][0]["zustand"] == "fertig" and len(rufe) == 2

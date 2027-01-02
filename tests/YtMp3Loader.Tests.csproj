@@ -16,6 +16,7 @@
   <ItemGroup>
     <Compile Include="..\WindowFit.cs" />
     <Compile Include="..\ThemePalette.cs" />
+    <Compile Include="..\VideoLimit.cs" />
   </ItemGroup>
 
 </Project>
