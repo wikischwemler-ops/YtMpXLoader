@@ -22,9 +22,9 @@ public partial class MainWindow : Window
         : AppTheme.Folder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
     /// <summary>Unterordner im Zielordner, gleich benannt wie im MCP-Server.</summary>
-    private const string MusicFolder = "Musik", VideoFolder = "Videos";
+    private const string MusicFolder = "Music", VideoFolder = "Videos";
 
-    /// <summary>Alle MP3s im Unterordner „Musik“ und, von früher, direkt im Zielordner.</summary>
+    /// <summary>Alle MP3s im Unterordner „Music“ und, von früher, direkt im Zielordner.</summary>
     private static List<string> Mp3Files() => new[] { Path.Combine(DownloadsFolder, MusicFolder), DownloadsFolder }
         .Where(Directory.Exists)
         .SelectMany(folder => Directory.EnumerateFiles(folder, "*.mp3"))

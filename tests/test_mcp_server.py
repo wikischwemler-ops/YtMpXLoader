@@ -97,9 +97,9 @@ def test_mp3_und_fehler(web, ordner):
     assert kaputt["zustand"] == "fehler" and "404" in kaputt["fehler"]
     assert gut["zustand"] == "fertig" and gut["prozent"] == 100
     datei = Path(gut["datei"])
-    assert datei == ordner / "Musik" / "Mein_Test_Video.mp3"
+    assert datei == ordner / "Music" / "Mein_Test_Video.mp3"
     assert "Audio: mp3" in codecs(str(datei)) and "320 kb/s" in codecs(str(datei))
-    assert [p.name for p in datei.parent.iterdir()] == ["Mein_Test_Video.mp3"] and [p.name for p in ordner.iterdir()] == ["Musik"]
+    assert [p.name for p in datei.parent.iterdir()] == ["Mein_Test_Video.mp3"] and [p.name for p in ordner.iterdir()] == ["Music"]
 
 
 @braucht_programme
@@ -168,11 +168,11 @@ def test_namen_und_playlist(ordner):
 
 
 def test_playlist_mit_unterordner(ordner):
-    """Neue MP3s liegen in Musik, aeltere direkt im Zielordner: Beide zaehlen, die Playlist nennt den Weg."""
-    (ordner / "Musik").mkdir()
-    for n in ("alt.mp3", "doppelt.mp3", "Musik/doppelt.mp3", "Musik/neu.mp3"):
+    """Neue MP3s liegen in Music, aeltere direkt im Zielordner: Beide zaehlen, die Playlist nennt den Weg."""
+    (ordner / "Music").mkdir()
+    for n in ("alt.mp3", "doppelt.mp3", "Music/doppelt.mp3", "Music/neu.mp3"):
         (ordner / n).write_bytes(b"x")
-    neu, doppelt = os.path.join("Musik", "neu.mp3"), os.path.join("Musik", "doppelt.mp3")
+    neu, doppelt = os.path.join("Music", "neu.mp3"), os.path.join("Music", "doppelt.mp3")
     srv.playlist_erstellen("alle")
     assert (ordner / "alle.m3u").read_text("utf-8-sig").splitlines()[2::2] == ["alt.mp3", doppelt, "doppelt.mp3", neu]
     srv.playlist_erstellen("wahl", ["neu.mp3", "doppelt.mp3"])
