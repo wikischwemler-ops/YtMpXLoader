@@ -15,7 +15,7 @@ namespace YtMp3Loader;
 /// </summary>
 public static class AppTheme
 {
-    private sealed record Saved(string? Mode, string? Colors, string? Folder, double? Zoom, bool? ShowLog, bool? CheckUpdates);
+    private sealed record Saved(string? Mode, string? Colors, string? Folder, double? Zoom, bool? CheckUpdates);
 
     public static string Mode { get; private set; } = ThemePalettes.DefaultMode;
     public static string Colors { get; private set; } = ThemePalettes.DefaultId;
@@ -25,8 +25,6 @@ public static class AppTheme
 
     /// <summary>Maßstab des Inhalts, 1 = 100 %; 0 passt ihn an den Bildschirm an.</summary>
     public static double Zoom { get; set; } = 1;
-
-    public static bool ShowLog { get; set; }
 
     /// <summary>Beim Start nach einer neuen Version fragen.</summary>
     public static bool CheckUpdates { get; set; } = true;
@@ -47,7 +45,6 @@ public static class AppTheme
                 Colors = ThemePalettes.Get(saved.Colors).Id;
                 Folder = Path.IsPathFullyQualified(saved.Folder ?? "") ? saved.Folder : null;
                 Zoom = saved.Zoom is 0 or (>= 0.5 and <= 2) ? saved.Zoom.Value : 1;
-                ShowLog = saved.ShowLog ?? false;
                 CheckUpdates = saved.CheckUpdates ?? true;
             }
         }
@@ -84,7 +81,7 @@ public static class AppTheme
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(new Saved(Mode, Colors, Folder, Zoom, ShowLog, CheckUpdates)));
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(new Saved(Mode, Colors, Folder, Zoom, CheckUpdates)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

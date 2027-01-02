@@ -35,6 +35,8 @@ public class WindowFitTests
             foreach (var zoom in new[] { 0.75, 1, 1.5, WindowFit.Zoom(work, scale, design) })
             {
                 var w = WindowFit.Start(work, scale, design, zoom);
+                var min = WindowFit.Smallest(work, scale, new DesignSize(380, 380), zoom);
+                Assert.True(min.Width * scale <= w.Width + 1 && min.Height * scale <= w.Height + 1, $"{name}, {display}: {min} > {w}");
                 Assert.True(w.X > work.X && w.Y > work.Y && w.Right < work.Right && w.Bottom < work.Bottom, $"{name}, {display}: {w} in {work}");
             }
 

@@ -53,7 +53,6 @@ public partial class MainWindow : Window
         _fit.ZoomChanged += () => UpdateResponsiveLayout(_fit.ContentWidth);
         BuildMenu();
         UrlsTextBox.TextChanged += (_, _) => UrlsHint.Visibility = UrlsTextBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        ShowLog();
         UpdateResponsiveLayout(Width);
         ShowFolder();
         RefreshMp3List();
@@ -138,8 +137,11 @@ public partial class MainWindow : Window
                 Item("_Clean up MP3 names", CleanNames, Free),
                 Item("_Refresh MP3 list", () => { PlaylistTab.IsSelected = true; RefreshMp3List(); }, null, "F5", new KeyGesture(Key.F5))),
             Menu("_View",
-                zoom,
-                Switch("_Log", () => AppTheme.ShowLog, on => { AppTheme.Keep(() => AppTheme.ShowLog = on); ShowLog(); }, "Ctrl+L", new KeyGesture(Key.L, ctrl))),
+                Item("_Downloads", () => Tabs.SelectedIndex = 0, null, "Ctrl+1", new KeyGesture(Key.D1, ctrl)),
+                Item("_Playlist", () => PlaylistTab.IsSelected = true, null, "Ctrl+2", new KeyGesture(Key.D2, ctrl)),
+                Item("_Log", ShowLog, null, "Ctrl+3", new KeyGesture(Key.D3, ctrl)),
+                new Separator(),
+                zoom),
             design,
             Menu("_Help",
                 Item("_Manual", () => OpenLink($"https://github.com/{ReleaseCheck.Repository}/blob/main/docs/manual.md"), null, "F1", new KeyGesture(Key.F1)),
@@ -168,7 +170,7 @@ public partial class MainWindow : Window
 
     private void ShowLog()
     {
-        LogTextBox.Visibility = AppTheme.ShowLog ? Visibility.Visible : Visibility.Collapsed;
+        LogTab.IsSelected = true;
         LogTextBox.ScrollToEnd();
     }
 
@@ -538,7 +540,7 @@ public partial class MainWindow : Window
         process.BeginErrorReadLine();
         await process.WaitForExitAsync(); // wartet auch, bis die Ausgabe vollständig gelesen ist
         if (process.ExitCode == 0) return file;
-        error ??= $"yt-dlp ended with code {process.ExitCode}. See the log (Ctrl+L).";
+        error ??= $"yt-dlp ended with code {process.ExitCode}. See the log (Ctrl+3).";
         throw error.Contains("HTTP Error 403") ? new ForbiddenException(error) : new InvalidOperationException(error);
     }
 

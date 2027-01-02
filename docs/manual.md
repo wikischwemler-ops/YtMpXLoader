@@ -38,11 +38,11 @@ All pictures with demo data.
 |---|---|
 | File | Download (`Ctrl+Enter`), Clear links, Open folder (`Ctrl+O`), Change folder, Exit |
 | Tools | Create playlist, Clean up MP3 names, Refresh MP3 list (`F5`) |
-| View | Zoom 75 to 150 % (`Ctrl` with `+`, `-`, `0`) or fitted to the display, Log (`Ctrl+L`) |
+| View | Downloads, Playlist, Log (`Ctrl+1` to `Ctrl+3`), Zoom 75 to 150 % (`Ctrl` with `+`, `-`, `0`) or fitted to the display |
 | Design | Light (default), dark or like Windows, plus seventeen colour themes (`F12`: next one) |
 | Help | Manual (`F1`), Check for updates, Check at startup, About |
 
-Zoom is 100 % at first. Zoom, log, design and folder are saved. The window opens fully visible on every screen.
+Zoom is 100 % at first. Zoom, design and folder are saved. The tab **Log** shows every step with its time. The window opens fully visible on every screen.
 
 Please download only content you have the rights to.
 

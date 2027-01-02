@@ -345,9 +345,6 @@
             </DockPanel>
         </Border>
 
-        <TextBox x:Name="LogTextBox" DockPanel.Dock="Bottom" Height="130" Margin="12,0,12,10" Visibility="Collapsed" IsReadOnly="True"
-                 FontFamily="Consolas" FontSize="13" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
-
         <TabControl x:Name="Tabs" Margin="12,4,12,10">
             <TabItem Header="Downloads">
                 <Grid>
@@ -395,6 +392,10 @@
                         </Grid>
                     </Border>
                 </DockPanel>
+            </TabItem>
+            <TabItem x:Name="LogTab" Header="Log">
+                <TextBox x:Name="LogTextBox" IsReadOnly="True" Padding="8" FontFamily="Consolas" FontSize="13" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Log"/>
             </TabItem>
         </TabControl>
     </DockPanel>
