@@ -7,7 +7,7 @@ public class WindowFitTests
     /// <summary>Fenster des Programms: gestaltete Größe und kleinste erlaubte Größe (wie im XAML).</summary>
     private static readonly (string Name, DesignSize Design, double MinWidth, double MinHeight)[] Windows =
     [
-        ("Hauptfenster", new(900, 560), 360, 360),
+        ("Hauptfenster", new(960, 600), 380, 380),
     ];
 
     // Übliche Bildschirme: Auflösung ohne Taskleiste und Windows-Skalierung
@@ -31,8 +31,13 @@ public class WindowFitTests
         foreach (var work in new[] { new PixelRect(0, 0, width, height), new PixelRect(-width, -200, width, height) })
         foreach (var (name, design, minWidth, minHeight) in Windows)
         {
-            var w = WindowFit.Start(work, scale, design);
-            Assert.True(w.X > work.X && w.Y > work.Y && w.Right < work.Right && w.Bottom < work.Bottom, $"{name}, {display}: {w} in {work}");
+            // Gewählte Maßstäbe und der an den Bildschirm angepasste
+            foreach (var zoom in new[] { 0.75, 1, 1.5, WindowFit.Zoom(work, scale, design) })
+            {
+                var w = WindowFit.Start(work, scale, design, zoom);
+                Assert.True(w.X > work.X && w.Y > work.Y && w.Right < work.Right && w.Bottom < work.Bottom, $"{name}, {display}: {w} in {work}");
+            }
+
             Assert.InRange(WindowFit.Zoom(work, scale, design), WindowFit.MinZoom, WindowFit.MaxZoom);
             // WPF erzwingt die Mindestgröße: Sie muss kleiner sein als die Startgröße, wenn die Fläche knapp ist.
             Assert.True(minWidth * scale < work.Width * 0.94 && minHeight * scale < work.Height * 0.94, $"{name}, {display}: Mindestgröße zu groß");

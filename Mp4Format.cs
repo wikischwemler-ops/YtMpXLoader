@@ -35,7 +35,7 @@ public static class Mp4Format
         if (info.Height == 0 || (info.VideoFits && info.AudioFits && target.Equals(file, StringComparison.OrdinalIgnoreCase))) return;
 
         starting();
-        log($"Wird in H.264 mit AAC umgewandelt, höchstens {MaxHeight}p: {Path.GetFileName(file)}");
+        log($"Converting to H.264 with AAC, {MaxHeight}p at most: {Path.GetFileName(file)}");
         var converted = Path.ChangeExtension(file, ".neu.mp4");
         string[] video = info.VideoFits
             ? ["copy"]
@@ -46,7 +46,7 @@ public static class Mp4Format
         if (code != 0)
         {
             File.Delete(converted);
-            throw new InvalidOperationException($"Umwandeln fehlgeschlagen, {Path.GetFileName(file)} bleibt unverändert: {output}");
+            throw new InvalidOperationException($"Converting failed, {Path.GetFileName(file)} stays as it is: {output}");
         }
 
         File.Delete(file);

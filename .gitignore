@@ -19,3 +19,6 @@ test-output/
 # Python
 __pycache__/
 .pytest_cache/
+
+# Bilder der animierten Installer-Seite (packaging/make_graphics.py)
+packaging/howto/

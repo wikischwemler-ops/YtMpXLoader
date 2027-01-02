@@ -8,7 +8,7 @@ namespace YtMp3Loader;
 
 /// <summary>
 /// Hält ein Fenster ganz auf dem Bildschirm: beim Öffnen, nach dem Verschieben auf einen anderen Bildschirm und wenn
-/// sich Auflösung, Skalierung oder Taskleiste ändern. Der Inhalt wird passend zum Bildschirm vergrößert oder verkleinert.
+/// sich Auflösung, Skalierung oder Taskleiste ändern. Der Inhalt hat den gewählten Maßstab oder einen passend zum Bildschirm.
 /// </summary>
 public sealed class ScreenFit
 {
@@ -16,13 +16,16 @@ public sealed class ScreenFit
 
     private readonly Window _window;
     private readonly DesignSize _design;
+    private double _chosen;
     private IntPtr _handle;
     private IntPtr _monitor;
     private bool _pending;
 
     /// <summary>Im Konstruktor des Fensters nach InitializeComponent anlegen.</summary>
-    public ScreenFit(Window window, DesignSize design)
+    /// <param name="zoom">gewählter Maßstab, 1 = 100 %; 0 passt ihn an den Bildschirm an</param>
+    public ScreenFit(Window window, DesignSize design, double zoom)
     {
+        _chosen = zoom;
         _window = window;
         _design = design;
         window.WindowStartupLocation = WindowStartupLocation.Manual;
@@ -38,6 +41,13 @@ public sealed class ScreenFit
 
     public event Action? ZoomChanged;
 
+    /// <summary>Anderer Maßstab; das Fenster behält seine Größe.</summary>
+    public void Choose(double zoom)
+    {
+        _chosen = zoom;
+        if (_handle != IntPtr.Zero) ApplyZoom();
+    }
+
     private double Scale => GetDpiForWindow(_handle) / 96.0;
 
     private void Open()
@@ -49,7 +59,7 @@ public sealed class ScreenFit
         // Erst auf den Zielbildschirm setzen, dann gilt dessen Skalierung.
         SetWindowPos(_handle, IntPtr.Zero, work.X, work.Y, 0, 0, 0x0015);
         ApplyZoom();
-        Place(WindowFit.Start(work, Scale, _design));
+        Place(WindowFit.Start(work, Scale, _design, Zoom));
     }
 
     private IntPtr StartMonitor()
@@ -60,7 +70,7 @@ public sealed class ScreenFit
 
     private void ApplyZoom()
     {
-        var zoom = WindowFit.Zoom(Work(_monitor), Scale, _design);
+        var zoom = _chosen > 0 ? _chosen : WindowFit.Zoom(Work(_monitor), Scale, _design);
         if (zoom == Zoom)
             return;
         Zoom = zoom;

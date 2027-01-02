@@ -15,13 +15,21 @@ namespace YtMp3Loader;
 /// </summary>
 public static class AppTheme
 {
-    private sealed record Saved(string? Mode, string? Colors, string? Folder = null);
+    private sealed record Saved(string? Mode, string? Colors, string? Folder, double? Zoom, bool? ShowLog, bool? CheckUpdates);
 
     public static string Mode { get; private set; } = ThemePalettes.DefaultMode;
     public static string Colors { get; private set; } = ThemePalettes.DefaultId;
 
     /// <summary>Selbst gewählter Zielordner; null: Downloads des Benutzers.</summary>
-    public static string? Folder { get; private set; }
+    public static string? Folder { get; set; }
+
+    /// <summary>Maßstab des Inhalts, 1 = 100 %; 0 passt ihn an den Bildschirm an.</summary>
+    public static double Zoom { get; set; } = 1;
+
+    public static bool ShowLog { get; set; }
+
+    /// <summary>Beim Start nach einer neuen Version fragen.</summary>
+    public static bool CheckUpdates { get; set; } = true;
 
     /// <summary>Anderer Ort über die Umgebungsvariable YTMPX_SETTINGS (zum Testen und für Bilder).</summary>
     private static string FilePath => Environment.GetEnvironmentVariable("YTMPX_SETTINGS") is { Length: > 0 } other
@@ -38,6 +46,9 @@ public static class AppTheme
                 Mode = ThemePalettes.Mode(saved.Mode);
                 Colors = ThemePalettes.Get(saved.Colors).Id;
                 Folder = Path.IsPathFullyQualified(saved.Folder ?? "") ? saved.Folder : null;
+                Zoom = saved.Zoom is 0 or (>= 0.5 and <= 2) ? saved.Zoom.Value : 1;
+                ShowLog = saved.ShowLog ?? false;
+                CheckUpdates = saved.CheckUpdates ?? true;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -61,9 +72,10 @@ public static class AppTheme
         Save();
     }
 
-    public static void ChooseFolder(string folder)
+    /// <summary>Ändert eine Einstellung und speichert alle.</summary>
+    public static void Keep(Action change)
     {
-        Folder = folder;
+        change();
         Save();
     }
 
@@ -72,30 +84,13 @@ public static class AppTheme
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(new Saved(Mode, Colors, Folder)));
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(new Saved(Mode, Colors, Folder, Zoom, ShowLog, CheckUpdates)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Ohne Schreibrecht gilt die Wahl nur bis zum Beenden
         }
     }
-
-    public static string GermanName(string id) => id switch
-    {
-        "graphit" => "Graphit",
-        "messgeraet" => "Messgerät",
-        "stahlblau" => "Stahlblau",
-        "windows11" => "Windows 11",
-        "monochrom" => "Monochrom",
-        "petrol" => "Petrol",
-        "arctic" => "Arktis",
-        "harbor" => "Hafen",
-        "mint" => "Minze",
-        "blue" => "Blau",
-        "coral" => "Koralle",
-        "plum" => "Pflaume",
-        _ => ThemePalettes.Get(id).Name,
-    };
 
     public static bool IsDark => Mode == ThemePalettes.DarkMode || (Mode == ThemePalettes.SystemMode && WindowsIsDark());
 

@@ -1,6 +1,6 @@
 # YT MPx Loader
 
-Windows program that downloads several videos one after another with [yt-dlp](https://github.com/yt-dlp/yt-dlp), as MP3 (320 kbit/s) or MP4 (540p at most). The files land in the `Downloads` folder with cleaned-up names; on request it turns the MP3s into a playlist for iTunes.
+Windows program that downloads several videos one after another with [yt-dlp](https://github.com/yt-dlp/yt-dlp), as MP3 (320 kbit/s) or MP4 (540p at most). The files land in the `Downloads` folder or one of your choice, with cleaned-up names; on request it turns the MP3s into a playlist for iTunes.
 
 ![YT MPx Loader: download with progress per entry](docs/images/download.png)
 
@@ -10,10 +10,12 @@ Windows program that downloads several videos one after another with [yt-dlp](ht
 
 ## Key points
 
-- Paste one URL per line, choose MP3 or MP4, press **Start**
+- Paste one link per line, choose MP3 or MP4, press **Download**
 - MP4 files play on the PC and on iPhones (H.264 with AAC)
 - Choose the folder for the downloads; music and videos go to separate subfolders
-- Progress per entry and in total, plus a log
+- Progress per entry and in total
+- Zoom from 75 to 150 %, set in the menu
+- Offers new versions at startup
 - Playlist file (`.m3u`) made from all MP3s
 - Seventeen colour themes, each light and dark
 - yt-dlp and ffmpeg are installed along with it

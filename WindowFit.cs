@@ -31,9 +31,8 @@ public static class WindowFit
     }
 
     /// <summary>Startrechteck: mittig, mit Rand auf allen Seiten.</summary>
-    public static PixelRect Start(PixelRect work, double dpiScale, DesignSize design)
+    public static PixelRect Start(PixelRect work, double dpiScale, DesignSize design, double zoom)
     {
-        var zoom = Zoom(work, dpiScale, design);
         var w = (int)Math.Min(design.Width * zoom * dpiScale, work.Width * Share);
         var h = (int)Math.Min(design.Height * zoom * dpiScale, work.Height * Share);
         return new PixelRect(work.X + (work.Width - w) / 2, work.Y + (work.Height - h) / 2, w, h);
